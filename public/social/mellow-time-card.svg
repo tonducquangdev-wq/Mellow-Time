@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <title>Mellow Time</title>
+  <defs>
+    <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#203b35"/>
+      <stop offset="1" stop-color="#132722"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#29463a"/>
+      <stop offset="1" stop-color="#162b27"/>
+    </linearGradient>
+    <linearGradient id="moon" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f4dfaa"/>
+      <stop offset="1" stop-color="#dbb778"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#canvas)" d="M0 0h1200v630H0z"/>
+  <circle cx="1032" cy="305" r="260" fill="none" stroke="#a9c1a7" stroke-opacity=".10" stroke-width="2"/>
+  <circle cx="1032" cy="305" r="320" fill="none" stroke="#a9c1a7" stroke-opacity=".07" stroke-width="2"/>
+  <g transform="translate(807 114) scale(.74)">
+    <rect width="512" height="512" rx="112" fill="url(#tile)" stroke="#a9c1a7" stroke-opacity=".35" stroke-width="2"/>
+    <path d="M366.3 170.3A140 140 0 1 0 390.1 291.6" fill="none" stroke="#a9c1a7" stroke-width="21" stroke-linecap="round"/>
+    <path d="M256 117v27" stroke="#a9c1a7" stroke-width="16" stroke-linecap="round"/>
+    <path d="M279 175c-46-4-87 28-93 73-7 50 29 92 77 97 33 3 63-12 81-39-35 8-78-10-92-49-12-33-2-63 27-82Z" fill="url(#moon)"/>
+    <path d="M329 201l7 19 19 7-19 7-7 19-7-19-19-7 19-7 7-19Z" fill="#f3dfab"/>
+  </g>
+  <g font-family="DejaVu Sans, sans-serif">
+    <text x="86" y="231" fill="#b6c7a8" font-size="23" font-weight="700" letter-spacing="3">KHÔNG GIAN TẬP TRUNG</text>
+    <text x="81" y="346" fill="#f2e2bd" font-size="90" font-weight="700" letter-spacing="-4">Mellow Time</text>
+    <text x="87" y="416" fill="#d1dfd0" font-size="27">Pomodoro · Âm nền · Công việc</text>
+  </g>
+</svg>

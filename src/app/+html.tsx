@@ -2,6 +2,8 @@ import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html
 import type { PropsWithChildren } from 'react';
 
 const viewportBackground = '#172c29';
+const description = 'Không gian tập trung miễn phí với Pomodoro, âm nền phối nhiều lớp và danh sách công việc.';
+const shareImage = 'https://mellow-time.vercel.app/social/mellow-time-card.png';
 
 // Expo Router uses zero safe-area context in its web root. Let WebKit
 // apply device insets directly, overriding React Native Web's padding reset.
@@ -27,6 +29,16 @@ export default function RootHtml({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <title>Mellow Time</title>
+        <meta name="description" content={description} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Mellow Time" />
+        <meta property="og:title" content="Mellow Time" />
+        <meta property="og:description" content={description} />
+        <meta property="og:image" content={shareImage} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Mellow Time, không gian tập trung" />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content={viewportBackground} />
         <meta name="apple-mobile-web-app-capable" content="yes" />

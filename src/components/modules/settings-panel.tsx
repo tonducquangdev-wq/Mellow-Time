@@ -5,6 +5,7 @@ import { useMellowTimeAudio } from '@/audio/mellowtime-audio';
 import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
 import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { TIMER_MODES, type TimerModeInfo } from '@/types/mellowtime';
+import WorkspaceBackup from './workspace-backup';
 
 export default function SettingsPanel() {
   const dispatch = useMellowTimeDispatch();
@@ -55,6 +56,7 @@ export default function SettingsPanel() {
           )}
         </View>
       )}
+      <WorkspaceBackup />
       {Platform.OS !== 'web' && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Tập trung sâu</Text>

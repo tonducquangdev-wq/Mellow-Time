@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
   type PropsWithChildren,
 } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from './workspace-storage';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 

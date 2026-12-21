@@ -101,3 +101,7 @@ Hãy mở app một lần có mạng và chờ trang tải xong trước khi dù
 Chạy `npm run build:web` để tạo `dist` gồm app và service worker. Xem thử bằng web server cục bộ; trên môi trường thật cần HTTPS. Service worker chỉ lưu bộ tệp cố định từ bản dựng, không lưu API, tin nhắn Rio hay bản ghi cá nhân. Bản mới chờ các cửa sổ cũ đóng, không tự tải lại giữa phiên.
 
 Logo gốc là `public/icons/mellow.svg`; chạy `bash scripts/export-brand-icons.sh` (Inkscape và ImageMagick) để đồng bộ các kích thước PWA, biểu tượng trong app và tài sản iOS/Android. Việc cập nhật bản web không tự phát hành bản native mới.
+
+## Chuyển dữ liệu sang địa chỉ web mới
+
+Ở địa chỉ cũ, mở **Cài đặt → Sao lưu dữ liệu → Tải bản sao lưu**. Ở địa chỉ mới, mở cùng mục, chọn tệp JSON, xem số công việc và số ngày có lịch sử rồi xác nhận **Thay dữ liệu và tải lại**. Tệp chứa dữ liệu cá nhân; không gửi lên máy chủ. Thao tác thay dữ liệu đích, không gộp, nên tải bản sao lưu của địa chỉ đích trước nếu có dữ liệu cần giữ. Các cửa sổ đang mở ở địa chỉ đích nên tải lại sau khi nhập.
