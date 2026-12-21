@@ -1,6 +1,7 @@
-import type { MellowTimeState, Task, TimerSettings } from '@/types/mellowtime';
+import type { FocusHistory, MellowTimeState, Task, TimerSettings } from '@/types/mellowtime';
 
 export const WORKSPACE_STORAGE_KEY = 'mellowtime.workspace';
+export const FOCUS_STORAGE_KEY = 'mellowtime.focus-history';
 
 type Workspace = Pick<MellowTimeState, 'tasks' | 'activeTaskId' | 'settings'>;
 type StorageWriter = { setItem(key: string, value: string): Promise<void> };
@@ -67,8 +68,18 @@ export function serializeWorkspace({ tasks, activeTaskId, settings }: Workspace)
   return JSON.stringify({ version: 1, tasks, activeTaskId, settings });
 }
 
-/** Start the first write immediately; coalesce overlapping updates behind it. */
 export function createWorkspaceWriter(storage: StorageWriter, onResult: (ok: boolean) => void) {
+  const write = createWriter(storage, WORKSPACE_STORAGE_KEY, onResult);
+  return (workspace: Workspace) => write(serializeWorkspace(workspace));
+}
+
+export function createFocusHistoryWriter(storage: StorageWriter, onResult: (ok: boolean) => void) {
+  const write = createWriter(storage, FOCUS_STORAGE_KEY, onResult);
+  return (focusByDay: FocusHistory) => write(JSON.stringify({ version: 1, focusByDay }));
+}
+
+/** Start the first write immediately; coalesce overlapping updates behind it. */
+function createWriter(storage: StorageWriter, key: string, onResult: (ok: boolean) => void) {
   let writing = false;
   let pending: string | undefined;
 
@@ -78,7 +89,7 @@ export function createWorkspaceWriter(storage: StorageWriter, onResult: (ok: boo
       const next = pending;
       pending = undefined;
       try {
-        await storage.setItem(WORKSPACE_STORAGE_KEY, next);
+        await storage.setItem(key, next);
         onResult(true);
       } catch {
         onResult(false);
@@ -87,8 +98,8 @@ export function createWorkspaceWriter(storage: StorageWriter, onResult: (ok: boo
     writing = false;
   }
 
-  return (workspace: Workspace) => {
-    pending = serializeWorkspace(workspace);
+  return (value: string) => {
+    pending = value;
     if (!writing) void flush();
   };
 }

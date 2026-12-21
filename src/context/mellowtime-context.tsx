@@ -12,18 +12,28 @@ import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { GMColors } from '@/constants/mellowtime-theme';
 import type { MellowTimeAction, MellowTimeState } from '@/types/mellowtime';
-import { createWorkspaceWriter, restoreWorkspace, workspaceChanged, WORKSPACE_STORAGE_KEY } from './mellowtime-persistence';
+import { restoreFocusHistory } from './mellowtime-analytics';
+import {
+  createFocusHistoryWriter, createWorkspaceWriter, FOCUS_STORAGE_KEY, restoreWorkspace,
+  workspaceChanged, WORKSPACE_STORAGE_KEY,
+} from './mellowtime-persistence';
 import { INITIAL_STATE, mellowtimeReducer } from './mellowtime-reducer';
 
 function createStore() {
   let state = INITIAL_STATE;
   let write: ReturnType<typeof createWorkspaceWriter> | undefined;
+  let writeFocus: ReturnType<typeof createFocusHistoryWriter> | undefined;
   const listeners = new Set<() => void>();
   return {
     getState: () => state,
-    restore(snapshot: MellowTimeState, writer?: ReturnType<typeof createWorkspaceWriter>) {
+    restore(
+      snapshot: MellowTimeState,
+      writer?: ReturnType<typeof createWorkspaceWriter>,
+      focusWriter?: ReturnType<typeof createFocusHistoryWriter>,
+    ) {
       state = snapshot;
       write = writer;
+      writeFocus = focusWriter;
       listeners.forEach((listener) => listener());
     },
     subscribe(listener: () => void) {
@@ -34,8 +44,10 @@ function createStore() {
       const next = mellowtimeReducer(state, action);
       if (next !== state) {
         const persist = workspaceChanged(state, next);
+        const persistFocus = next.focusByDay !== state.focusByDay;
         state = next;
         if (persist) write?.(next);
+        if (persistFocus) writeFocus?.(next.focusByDay);
         listeners.forEach((listener) => listener());
       }
     },
@@ -49,23 +61,31 @@ export function MellowTimeProvider({ children }: PropsWithChildren) {
   const [store] = useState(createStore);
   const [ready, setReady] = useState(false);
   const [storageOk, setStorageOk] = useState(true);
+  const [historyStorageOk, setHistoryStorageOk] = useState(true);
 
   useEffect(() => {
     let active = true;
     void (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(WORKSPACE_STORAGE_KEY);
-        if (!active) return;
-        const restored = raw === null ? INITIAL_STATE : restoreWorkspace(raw, INITIAL_STATE);
-        store.restore(restored, createWorkspaceWriter(AsyncStorage, (ok) => {
-          if (active) setStorageOk(ok);
-        }));
-      } catch {
-        if (!active) return;
-        // Don't overwrite existing data if the storage read failed.
-        setStorageOk(false);
-      }
-      if (active) setReady(true);
+      const [workspace, history] = await Promise.allSettled([
+        Promise.resolve().then(() => AsyncStorage.getItem(WORKSPACE_STORAGE_KEY)).then((raw) =>
+          raw === null ? INITIAL_STATE : restoreWorkspace(raw, INITIAL_STATE)),
+        Promise.resolve().then(() => AsyncStorage.getItem(FOCUS_STORAGE_KEY)).then((raw) =>
+          raw === null ? INITIAL_STATE.focusByDay : restoreFocusHistory(raw)),
+      ]);
+      if (!active) return;
+
+      // Each failed read only disables writes to that key. Preserve the unread snapshot.
+      setStorageOk(workspace.status === 'fulfilled');
+      setHistoryStorageOk(history.status === 'fulfilled');
+      store.restore({
+        ...(workspace.status === 'fulfilled' ? workspace.value : INITIAL_STATE),
+        focusByDay: history.status === 'fulfilled' ? history.value : INITIAL_STATE.focusByDay,
+      }, workspace.status === 'fulfilled' ? createWorkspaceWriter(AsyncStorage, (ok) => {
+        if (active) setStorageOk(ok);
+      }) : undefined, history.status === 'fulfilled' ? createFocusHistoryWriter(AsyncStorage, (ok) => {
+        if (active) setHistoryStorageOk(ok);
+      }) : undefined);
+      setReady(true);
     })();
     return () => { active = false; };
   }, [store]);
@@ -159,7 +179,7 @@ export function MellowTimeProvider({ children }: PropsWithChildren) {
   return (
     <MellowTimeContext.Provider value={store}>
       <View style={styles.workspace}>
-        {!storageOk && (
+        {(!storageOk || !historyStorageOk) && (
           <Text accessibilityLiveRegion="polite" style={[styles.storageText, styles.storageWarning]}>
             Chưa lưu được trên thiết bị. Thay đổi có thể mất khi đóng ứng dụng.
           </Text>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { useMellowTimeAudio } from '@/audio/mellowtime-audio';
 import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
 
@@ -14,11 +15,13 @@ function soundIconName(icon: string): SymbolViewProps['name'] {
 
 export default function SoundsPanel() {
   const dispatch = useMellowTimeDispatch();
+  const { ambientError, toggleAmbient } = useMellowTimeAudio();
   const sounds = useMellowTimeSelector((state) => state.sounds);
   return (
     <View>
       <Text style={styles.title} accessibilityRole="header">Âm thanh</Text>
-      <Text style={styles.subtitle}>Bản xem trước của bộ điều khiển âm thanh.</Text>
+      <Text style={styles.subtitle}>Chọn một âm nền để phát khi MellowTime đang mở.</Text>
+      {ambientError && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Không phát được âm nền. Thử nhấn Phát lại.</Text>}
       <View style={styles.grid}>
         {sounds.map((sound) => (
           <View key={sound.id} style={[styles.card, sound.playing && styles.cardPlaying]}>
@@ -36,8 +39,8 @@ export default function SoundsPanel() {
               <View style={styles.volumeBar}><View style={[styles.volumeFill, { width: `${sound.volume}%` }]} /></View>
             </View>
             <View style={styles.cardFooter}>
-              <Pressable style={({ pressed }) => [styles.playBtn, sound.playing && styles.playBtnPlaying, pressed && styles.pressed]} onPress={() => dispatch({ type: 'TOGGLE_SOUND', id: sound.id })} accessibilityRole="button" accessibilityLabel={sound.name} aria-pressed={sound.playing}>
-                <Text style={[styles.playBtnText, sound.playing && {color: GMColors.onAccent}]}>{sound.playing ? 'Đang phát' : 'Phát'}</Text>
+              <Pressable style={({ pressed }) => [styles.playBtn, sound.playing && styles.playBtnPlaying, pressed && styles.pressed]} onPress={() => toggleAmbient(sound.id)} accessibilityRole="button" accessibilityLabel={sound.name} aria-pressed={sound.playing}>
+                <Text style={[styles.playBtnText, sound.playing && {color: GMColors.onAccent}]}>{sound.playing ? 'Dừng' : 'Phát'}</Text>
               </Pressable>
               <View style={styles.volBtns}>
                 <Pressable style={({ pressed }) => [styles.volBtn, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Giảm âm lượng ${sound.name}`} onPress={() => dispatch({ type: 'SET_SOUND_VOLUME', id: sound.id, volume: sound.volume - 10 })}><Text style={styles.volBtnText}>−</Text></Pressable>

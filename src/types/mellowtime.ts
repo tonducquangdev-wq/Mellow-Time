@@ -4,6 +4,9 @@
  * the Expo (React Native) and any future web surface without sharing UI.
  */
 
+/** Elapsed focus milliseconds per local calendar day (YYYY-MM-DD). */
+export type FocusHistory = Record<string, number>;
+
 export type TimerMode = 'focus' | 'shortBreak' | 'longBreak';
 
 export type AppModule = 'sounds' | 'tasks' | 'analytics' | 'settings';
@@ -32,7 +35,7 @@ export interface TimerSettings {
   longBreakMinutes: number;
   /** When true, move to the next phase automatically when a phase finishes. */
   autoAdvance: boolean;
-  /** Play a completion cue when a phase finishes (UI state only for now). */
+  /** Play a completion cue when a foreground timer phase finishes. */
   completionSound: boolean;
   keepScreenAwake: boolean;
 }
@@ -43,15 +46,17 @@ export interface MellowTimeState {
   phaseDurationMs: number;
   endsAt: number | null;
   pausedByLeave: boolean;
+  completedPhases: number;
   /** Number of finished focus sessions modulo the cycle length. */
   completedFocusInCycle: number;
-  /** Lifetime finished focus sessions in this app run (drives Analytics). */
+  /** Total finished focus sessions in this app run. */
   totalFocusSessions: number;
   /**
    * Minutes of focus accumulated by actually running the timer in this
-   * session. Analytics displays it alongside the sample history.
+   * session. Analytics displays it alongside the saved history.
    */
   focusedMinutesLive: number;
+  focusByDay: FocusHistory;
 
   tasks: Task[];
   activeTaskId: string | null;
@@ -75,7 +80,7 @@ export type MellowTimeAction =
   | { type: 'TOGGLE_TASK'; id: string }
   | { type: 'DELETE_TASK'; id: string }
   | { type: 'SET_ACTIVE_TASK'; id: string | null }
-  | { type: 'TOGGLE_SOUND'; id: string }
+  | { type: 'SET_PLAYING_SOUND'; id: string | null }
   | { type: 'SET_SOUND_VOLUME'; id: string; volume: number }
   | { type: 'SET_SOUND_MASTER'; enabled: boolean }
   | { type: 'UPDATE_SETTINGS'; settings: Partial<TimerSettings>; now: number };

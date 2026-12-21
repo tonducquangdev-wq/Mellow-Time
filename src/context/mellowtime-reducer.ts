@@ -8,9 +8,10 @@ import type {
 import {
   DEFAULT_TIMER_SETTINGS,
   FOCUS_CYCLE_LENGTH,
-  SAMPLE_SOUNDS,
+  AMBIENT_SOUNDS,
   SAMPLE_TASKS,
 } from '@/constants/mellowtime-theme';
+import { addFocusCycles, addFocusInterval } from './mellowtime-analytics';
 
 export function secondsForMode(
   mode: TimerMode,
@@ -32,12 +33,14 @@ export const INITIAL_STATE: MellowTimeState = {
   phaseDurationMs: DEFAULT_TIMER_SETTINGS.focusMinutes * 60_000,
   endsAt: null,
   pausedByLeave: false,
+  completedPhases: 0,
   completedFocusInCycle: 0,
   totalFocusSessions: 0,
   focusedMinutesLive: 0,
+  focusByDay: {},
   tasks: SAMPLE_TASKS,
   activeTaskId: SAMPLE_TASKS.find((t) => !t.completed)?.id ?? null,
-  sounds: SAMPLE_SOUNDS,
+  sounds: AMBIENT_SOUNDS,
   soundEnabled: true,
   activeModule: 'sounds',
   settings: { ...DEFAULT_TIMER_SETTINGS, keepScreenAwake: false },
@@ -56,9 +59,12 @@ function reconcileTimer(state: MellowTimeState, now: number): MellowTimeState {
     const elapsedMs = current.remainingMs - remainingMs;
     const focusedMinutesLive = current.focusedMinutesLive +
       (current.mode === 'focus' ? elapsedMs / 60_000 : 0);
+    const focusByDay = current.mode === 'focus' && elapsedMs > 0
+      ? addFocusInterval(current.focusByDay, endsAt - current.remainingMs, endsAt - remainingMs, now)
+      : current.focusByDay;
 
     if (remainingMs > 0) {
-      return elapsedMs === 0 ? current : { ...current, remainingMs, focusedMinutesLive };
+      return elapsedMs === 0 ? current : { ...current, remainingMs, focusedMinutesLive, focusByDay };
     }
 
     const finishedFocus = current.mode === 'focus';
@@ -70,8 +76,10 @@ function reconcileTimer(state: MellowTimeState, now: number): MellowTimeState {
     current = resetPhase({
       ...current,
       completedFocusInCycle,
+      completedPhases: current.completedPhases + 1,
       totalFocusSessions: current.totalFocusSessions + Number(finishedFocus),
       focusedMinutesLive,
+      focusByDay,
     }, nextMode);
 
     if (!current.settings.autoAdvance) return current;
@@ -83,9 +91,18 @@ function reconcileTimer(state: MellowTimeState, now: number): MellowTimeState {
       const cycleMs = (focusMinutes * FOCUS_CYCLE_LENGTH +
         shortBreakMinutes * (FOCUS_CYCLE_LENGTH - 1) + longBreakMinutes) * 60_000;
       const cycles = Math.floor((now - startsAt) / cycleMs);
+      if (cycles > 0) {
+        current.focusByDay = addFocusCycles(current.focusByDay, startsAt, cycles, {
+          focusMs: focusMinutes * 60_000,
+          shortMs: shortBreakMinutes * 60_000,
+          longMs: longBreakMinutes * 60_000,
+          focusCount: FOCUS_CYCLE_LENGTH,
+        }, now);
+      }
       startsAt += cycles * cycleMs;
       current.focusedMinutesLive += cycles * FOCUS_CYCLE_LENGTH * focusMinutes;
       current.totalFocusSessions += cycles * FOCUS_CYCLE_LENGTH;
+      current.completedPhases += cycles * FOCUS_CYCLE_LENGTH * 2;
     }
     current = { ...current, endsAt: startsAt + current.phaseDurationMs };
   }
@@ -156,15 +173,14 @@ export function mellowtimeReducer(
       return action.id === null || state.tasks.some((task) => task.id === action.id && !task.completed)
         ? { ...state, activeTaskId: action.id }
         : state;
-    case 'TOGGLE_SOUND':
+    case 'SET_PLAYING_SOUND': {
+      const current = state.sounds.find((sound) => sound.playing)?.id ?? null;
+      if (current === action.id) return state;
       return {
         ...state,
-        sounds: state.sounds.map((sound) =>
-          sound.id === action.id
-            ? { ...sound, playing: !sound.playing }
-            : sound,
-        ),
+        sounds: state.sounds.map((sound) => ({ ...sound, playing: sound.id === action.id })),
       };
+    }
     case 'SET_SOUND_VOLUME':
       return {
         ...state,

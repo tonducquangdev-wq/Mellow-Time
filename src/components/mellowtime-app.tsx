@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Dimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { MellowTimeAudioProvider } from '@/audio/mellowtime-audio';
 import { GlassPanel } from '@/components/glass-panel';
 import MobileWorkspace from '@/components/mobile-workspace';
 import RightPanel from '@/components/right-panel';
@@ -17,7 +18,7 @@ const backgroundImage = Platform.OS === 'web' ? require('@/assets/images/backgro
 export default function MellowTimeApp() {
   return (
     <MellowTimeProvider>
-      <Layout />
+      <MellowTimeAudioProvider><Layout /></MellowTimeAudioProvider>
     </MellowTimeProvider>
   );
 }

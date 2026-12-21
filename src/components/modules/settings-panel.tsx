@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useMellowTimeAudio } from '@/audio/mellowtime-audio';
 import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
 import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { TIMER_MODES, type TimerModeInfo } from '@/types/mellowtime';
@@ -9,6 +10,8 @@ export default function SettingsPanel() {
   const dispatch = useMellowTimeDispatch();
   const settings = useMellowTimeSelector((state) => state.settings);
   const [showGuide, setShowGuide] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const { previewChime } = useMellowTimeAudio();
 
   return (
     <View>
@@ -24,6 +27,12 @@ export default function SettingsPanel() {
         <Text style={styles.sectionTitle}>Âm thanh</Text>
         <SettingsSwitch label="Âm thanh hoàn thành" checked={settings.completionSound}
           onPress={() => dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: { completionSound: !settings.completionSound } })} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Nghe thử chuông hết phiên"
+          onPress={() => { setPreviewFailed(false); void previewChime().catch(() => setPreviewFailed(true)); }}
+          style={styles.saveButton}>
+          <Text style={styles.buttonLabel}>Nghe thử</Text>
+        </Pressable>
+        {previewFailed && <Text accessibilityLiveRegion="polite" style={styles.error}>Không phát được chuông. Hãy thử lại.</Text>}
       </View>
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Hoàn thành phiên</Text>

@@ -84,3 +84,9 @@ Join our community of developers creating universal apps.
 ## Lưu công việc và cài đặt
 
 Công việc, việc đang chọn và cài đặt Pomodoro được lưu tự động trên thiết bị. Web lưu theo trình duyệt và địa chỉ website; app iOS/Android lưu cục bộ. Không có đồng bộ giữa thiết bị. Khi mở lại, đồng hồ bắt đầu ở thời lượng tập trung đã lưu, không tiếp tục phiên cũ. Dữ liệu không gửi cho Rio. Xóa dữ liệu website hoặc gỡ ứng dụng có thể xóa bản lưu.
+
+## Âm thanh Pomodoro
+
+Bật **Âm thanh hoàn thành** trong Cài đặt để nghe chuông khi kết thúc phiên tập trung hoặc phiên nghỉ. Dùng **Nghe thử** để kiểm tra âm lượng. Chuông không phải thông báo hệ điều hành và không kêu khi ứng dụng ở nền; đồng hồ vẫn tạm dừng khi rời ứng dụng như trước.
+
+Mục **Âm thanh** có bốn âm nền tổng hợp, phát từng âm một và dừng khi rời ứng dụng. Trên Safari iPhone, dùng nút âm lượng của thiết bị nếu trình duyệt không cho chỉnh từ thanh âm lượng trong app. Các tệp âm thanh đóng gói sẵn, được tạo bởi `scripts/generate-audio.py`; app không cần quyền micro để phát âm nền hay chuông.

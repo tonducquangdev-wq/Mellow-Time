@@ -1,18 +1,31 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useMellowTimeSelector } from '@/context/mellowtime-context';
-import { GMColors, GMRadii, GMSpacing, GMType, SAMPLE_ANALYTICS } from '@/constants/mellowtime-theme';
+import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
+import { localDay, summarizeFocus } from '@/context/mellowtime-analytics';
 
 export default function AnalyticsPanel() {
-  const liveMinutes = useMellowTimeSelector((state) => Math.round(state.focusedMinutesLive));
-  const maxVal = Math.max(...SAMPLE_ANALYTICS.weekMinutes, 1);
+  const focusByDay = useMellowTimeSelector((state) => state.focusByDay);
+  const liveMinutes = useMellowTimeSelector((state) => Math.floor(state.focusedMinutesLive));
+  const [dayAnchor, setDayAnchor] = useState(Date.now);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const now = Date.now();
+      setDayAnchor((last) => localDay(new Date(last)) === localDay(new Date(now)) ? last : now);
+    }, 15_000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const { todayMinutes, streakDays, days } = summarizeFocus(focusByDay, dayAnchor);
+  const maxVal = Math.max(1, ...days.map((day) => day.minutes));
   return (
     <View>
       <Text style={styles.title} accessibilityRole="header">Thống kê</Text>
       <Text style={styles.subtitle}>Thời gian tập trung</Text>
       <View style={styles.statGrid}>
         <View style={styles.statCard}>
-          <Text style={styles.statValue}>{SAMPLE_ANALYTICS.totalFocusMinutesToday}<Text style={styles.statUnit}> phút</Text></Text>
+          <Text style={styles.statValue}>{todayMinutes}<Text style={styles.statUnit}> phút</Text></Text>
           <Text style={styles.statLabel}>Hôm nay</Text>
         </View>
         <View style={styles.statCard}>
@@ -20,22 +33,23 @@ export default function AnalyticsPanel() {
           <Text style={styles.statLabel}>Tập trung từ khi mở app</Text>
         </View>
         <View style={styles.statCard}>
-          <Text style={styles.statValue}>{SAMPLE_ANALYTICS.streakDays}<Text style={styles.statUnit}> ngày</Text></Text>
+          <Text style={styles.statValue}>{streakDays}<Text style={styles.statUnit}> ngày</Text></Text>
           <Text style={styles.statLabel}>Chuỗi tập trung</Text>
         </View>
       </View>
       <View style={styles.chartCard}>
         <View style={styles.chartHeader}>
-          <Text style={styles.chartTitle}>Tuần này</Text>
+          <Text style={styles.chartTitle}>7 ngày gần đây</Text>
           <Text style={styles.chartHint}>Phút tập trung / ngày</Text>
         </View>
         <View style={styles.chartRow}>
-          {SAMPLE_ANALYTICS.weekMinutes.map((v,i) => (
-            <View key={i} style={styles.barCol}>
+          {days.map(({ day, label, minutes }) => (
+            <View key={day} style={styles.barCol} accessible accessibilityLabel={`${label}, ${minutes} phút`}>
+              <Text style={styles.barLabel}>{minutes}</Text>
               <View style={styles.barTrack}>
-                <View style={[styles.barFill, { height: `${Math.max(8, (v/maxVal)*100)}%` }]} />
+                <View style={[styles.barFill, { height: `${(minutes / maxVal) * 100}%` }]} />
               </View>
-              <Text style={styles.barLabel}>{SAMPLE_ANALYTICS.weekLabels[i]}</Text>
+              <Text style={styles.barLabel}>{label}</Text>
             </View>
           ))}
         </View>
@@ -59,5 +73,5 @@ const styles = StyleSheet.create({
   barCol: { flex: 1, minWidth: 0, alignItems: 'center', gap: GMSpacing.xs },
   barTrack: { width: '100%', flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 8, overflow: 'hidden' },
   barFill: { width: '100%', backgroundColor: GMColors.accent, borderRadius: 8 },
-  barLabel: { fontSize: GMType.caption, color: GMColors.textSecondary, fontWeight: '600' },
+  barLabel: { fontSize: GMType.caption, color: GMColors.textSecondary, fontWeight: '600', fontVariant: ['tabular-nums'] },
 });

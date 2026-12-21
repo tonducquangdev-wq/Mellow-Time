@@ -108,18 +108,13 @@ export const SAMPLE_TASKS: Task[] = [
   },
 ];
 
-/**
- * Sample ambient sounds. These only flip UI state right now: the project
- * has no audio player dependency (expo-audio / expo-av) yet, so playback is
- * intentionally not wired up in this phase.
- */
-export const SAMPLE_SOUNDS: AmbientSound[] = [
+export const AMBIENT_SOUNDS: AmbientSound[] = [
   {
     id: 'sound-rain',
     name: 'Mưa nhẹ',
     description: 'Tiếng mưa rơi đều trên mái lá',
     icon: 'cloud.rain.fill',
-    playing: true,
+    playing: false,
     volume: 60,
   },
   {
@@ -147,12 +142,3 @@ export const SAMPLE_SOUNDS: AmbientSound[] = [
     volume: 35,
   },
 ];
-
-/** Seeded numbers shown by Analytics until real history exists. */
-export const SAMPLE_ANALYTICS = {
-  totalFocusMinutesToday: 95,
-  streakDays: 6,
-  /** Last 7 days, oldest → newest. Minutes of focus. */
-  weekMinutes: [45, 70, 60, 85, 50, 95, 95],
-  weekLabels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
-} as const;
