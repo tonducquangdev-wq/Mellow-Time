@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -32,9 +33,9 @@ export default function MobileWorkspace({ width, landscape }: { width: number; l
     <View style={styles.workspace}>
       <View style={styles.header}>
         <View style={styles.brandIcon}>
-          <SymbolView name={timerIcon} size={21} weight="medium" tintColor={GMColors.accent} />
+          <Image source={require('@/assets/images/mellow-brand.png')} style={styles.brandMark} contentFit="contain" accessible={false} />
         </View>
-        <Text style={styles.brand}>MellowTime</Text>
+        <Text style={styles.brand}>Mellow Time</Text>
         {active !== 'focus' && <TimerShortcut />}
       </View>
       <View style={styles.body}>
@@ -96,10 +97,8 @@ function TimerShortcut() {
 const styles = StyleSheet.create({
   workspace: { flex: 1, backgroundColor: GMColors.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 8, gap: 10 },
-  brandIcon: {
-    width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#293E37', borderWidth: 1, borderColor: GMColors.borderSoft,
-  },
+  brandIcon: { width: 38, height: 38 },
+  brandMark: { width: '100%', height: '100%' },
   brand: { flex: 1, color: GMColors.text, fontSize: 23, letterSpacing: -0.8, fontWeight: '700' },
   body: { flex: 1 },
   timerContent: { width: '100%', maxWidth: 760, alignSelf: 'center', padding: 18, paddingTop: 12 },

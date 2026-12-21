@@ -39,6 +39,22 @@ export default function SettingsPanel() {
         <SettingsSwitch label="Tự động chuyển phiên" checked={settings.autoAdvance}
           onPress={() => dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: { autoAdvance: !settings.autoAdvance } })} />
       </View>
+      {Platform.OS === 'web' && !isInstalledWebApp() && (
+        <View style={styles.section}>
+          <Pressable accessibilityRole="button" aria-expanded={showGuide}
+            onPress={() => setShowGuide((visible) => !visible)}
+            style={({ pressed }) => [styles.guideButton, pressed && styles.pressed]}>
+            <Text style={styles.toggleLabel}>Cài Mellow Time</Text>
+            <Text style={styles.buttonLabel}>{showGuide ? 'Thu gọn' : 'Xem'}</Text>
+          </Pressable>
+          {showGuide && (
+            <View style={styles.guide}>
+              <Text style={styles.note}>iPhone · Mở bằng Safari → Chia sẻ → Thêm vào MH chính.</Text>
+              <Text style={styles.note}>Android và máy tính · Mở menu trình duyệt → Cài đặt ứng dụng, nếu có.</Text>
+            </View>
+          )}
+        </View>
+      )}
       {Platform.OS !== 'web' && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Tập trung sâu</Text>
@@ -67,6 +83,12 @@ export default function SettingsPanel() {
       )}
     </View>
   );
+}
+
+function isInstalledWebApp() {
+  if (typeof window === 'undefined') return false;
+  const appleNavigator = window.navigator as Navigator & { standalone?: boolean };
+  return window.matchMedia('(display-mode: standalone)').matches || appleNavigator.standalone === true;
 }
 
 function DurationField({ mode, savedMinutes }: { mode: TimerModeInfo; savedMinutes: number }) {

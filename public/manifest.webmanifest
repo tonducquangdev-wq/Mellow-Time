@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Mellow Time",
+  "short_name": "Mellow Time",
+  "description": "Đồng hồ Pomodoro và không gian tập trung cá nhân.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#182e28",
+  "theme_color": "#182e28",
+  "icons": [
+    { "src": "icons/mellow-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/mellow-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/mellow-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -3,6 +3,7 @@ import { useColorScheme } from 'react-native';
 
 import RioAssistant from '@/components/rio-assistant';
 import { GMColors } from '@/constants/mellowtime-theme';
+import RegisterPwa from '@/pwa/register-pwa';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -16,6 +17,7 @@ export default function RootLayout() {
         <Stack.Screen name="explore" options={{ title: 'Explore' }} />
       </Stack>
       <RioAssistant />
+      <RegisterPwa />
     </ThemeProvider>
   );
 }

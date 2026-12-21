@@ -90,3 +90,14 @@ Công việc, việc đang chọn và cài đặt Pomodoro được lưu tự đ
 Bật **Âm thanh hoàn thành** trong Cài đặt để nghe chuông khi kết thúc phiên tập trung hoặc phiên nghỉ. Dùng **Nghe thử** để kiểm tra âm lượng. Chuông không phải thông báo hệ điều hành và không kêu khi ứng dụng ở nền; đồng hồ vẫn tạm dừng khi rời ứng dụng như trước.
 
 Mục **Âm thanh** có bốn âm nền tổng hợp, phát từng âm một và dừng khi rời ứng dụng. Trên Safari iPhone, dùng nút âm lượng của thiết bị nếu trình duyệt không cho chỉnh từ thanh âm lượng trong app. Các tệp âm thanh đóng gói sẵn, được tạo bởi `scripts/generate-audio.py`; app không cần quyền micro để phát âm nền hay chuông.
+
+## Cài Mellow Time từ bản web (PWA)
+
+- **iPhone:** mở web trong Safari → Chia sẻ → Thêm vào MH chính.
+- **Android / máy tính:** mở menu của Chrome hoặc Edge → Cài đặt ứng dụng, nếu trình duyệt có mục này.
+
+Hãy mở app một lần có mạng và chờ trang tải xong trước khi dùng ngoại tuyến. Pomodoro, công việc và dữ liệu cục bộ vẫn dùng được khi mất mạng; Rio cần mạng để trò chuyện. Web không đồng bộ dữ liệu với thiết bị khác.
+
+Chạy `npm run build:web` để tạo `dist` gồm app và service worker. Xem thử bằng web server cục bộ; trên môi trường thật cần HTTPS. Service worker chỉ lưu bộ tệp cố định từ bản dựng, không lưu API, tin nhắn Rio hay bản ghi cá nhân. Bản mới chờ các cửa sổ cũ đóng, không tự tải lại giữa phiên.
+
+Logo gốc là `public/icons/mellow.svg`; chạy `bash scripts/export-brand-icons.sh` (Inkscape và ImageMagick) để đồng bộ các kích thước PWA, biểu tượng trong app và tài sản iOS/Android. Việc cập nhật bản web không tự phát hành bản native mới.

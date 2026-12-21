@@ -1,23 +1,22 @@
 {
   "expo": {
-    "name": "MellowTime",
+    "name": "Mellow Time",
     "slug": "MellowTime",
     "version": "1.0.0",
     "orientation": "default",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/mellow-icon.png",
     "scheme": "mellowtime",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.mellowtime.app",
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/mellow-icon.png"
     },
     "android": {
       "package": "com.mellowtime.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#182e28",
+        "foregroundImage": "./assets/images/mellow-adaptive.png",
+        "monochromeImage": "./assets/images/mellow-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "resize",
@@ -28,15 +27,15 @@
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./public/icons/mellow-192.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
+          "backgroundColor": "#182e28",
+          "image": "./assets/images/mellow-adaptive.png",
           "imageWidth": 76
         }
       ],

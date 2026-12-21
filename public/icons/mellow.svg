@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Mellow Time</title>
+  <desc id="desc">A pale crescent inside a sage timer dial, with a small star at two o'clock.</desc>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#29463a"/>
+      <stop offset="1" stop-color="#162b27"/>
+    </linearGradient>
+    <linearGradient id="moon" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#f4dfaa"/>
+      <stop offset="1" stop-color="#dbb778"/>
+    </linearGradient>
+  </defs>
+  <rect id="tile-background" width="512" height="512" rx="112" fill="url(#tile)"/>
+  <g id="mark">
+    <path d="M366.3 170.3A140 140 0 1 0 390.1 291.6" fill="none" stroke="#a9c1a7" stroke-width="21" stroke-linecap="round"/>
+    <path d="M256 117v27" stroke="#a9c1a7" stroke-width="16" stroke-linecap="round"/>
+    <path d="M279 175c-46-4-87 28-93 73-7 50 29 92 77 97 33 3 63-12 81-39-35 8-78-10-92-49-12-33-2-63 27-82Z" fill="url(#moon)"/>
+    <path d="M329 201l7 19 19 7-19 7-7 19-7-19-19-7 19-7 7-19Z" fill="#f3dfab"/>
+  </g>
+</svg>

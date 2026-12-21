@@ -1,4 +1,4 @@
-import { SymbolView } from 'expo-symbols';
+import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GlassPanel } from '@/components/glass-panel';
@@ -20,10 +20,10 @@ export default function LeftPanel() {
       <GlassPanel soft style={styles.logoPanel}>
         <View style={styles.logoRow}>
           <View style={styles.logoIcon}>
-            <SymbolView name={{ ios: 'timer', android: 'timer', web: 'timer' }} size={20} weight="bold" tintColor={GMColors.deepSage} />
+            <Image source={require('@/assets/images/mellow-brand.png')} style={styles.brandMark} contentFit="contain" accessible={false} />
           </View>
           <View style={styles.logoTextGroup}>
-            <Text style={styles.logo}>MellowTime</Text>
+            <Text style={styles.logo}>Mellow Time</Text>
           </View>
         </View>
       </GlassPanel>
@@ -89,7 +89,8 @@ const styles = StyleSheet.create({
   content: { gap: GMSpacing.md },
   logoPanel: { paddingVertical: GMSpacing.sm, paddingHorizontal: GMSpacing.md },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: GMSpacing.sm },
-  logoIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: GMColors.accent, alignItems: 'center', justifyContent: 'center' },
+  logoIcon: { width: 40, height: 40 },
+  brandMark: { width: '100%', height: '100%' },
   logoTextGroup: { flex: 1, minWidth: 0 },
   logo: { fontSize: 22, fontWeight: '700', color: GMColors.text },
   secondary: { fontSize: GMType.bodySmall, color: GMColors.textSecondary },
