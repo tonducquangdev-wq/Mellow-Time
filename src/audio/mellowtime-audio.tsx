@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState, Platform } from 'react-native';
 import { setAudioModeAsync } from 'expo-audio';
+import type { MixPreset } from '@/types/mellowtime';
 
 import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { createCompletionAudio } from './completion-audio';
@@ -22,6 +23,7 @@ const AudioContext = createContext<{
   ambientError: string | null;
   pendingSounds: readonly string[];
   toggleAmbient(id: string): void;
+  playMixPreset(preset: MixPreset): void;
   stopAllAmbient(): void;
   prepareChime(): void;
   previewChime(): Promise<void>;
@@ -93,25 +95,24 @@ export function MellowTimeAudioProvider({ children }: PropsWithChildren) {
 
   useEffect(() => { applyMix(); }, [applyMix, pendingSounds]);
 
-  function toggleAmbient(id: string) {
-    setAmbientError(null);
+  function stopAmbient(id: string) {
     const prior = active.current.get(id);
-    if (prior) {
-      active.current.delete(id);
-      readyLayers.current.delete(id);
-      prior.stop();
-      setPendingSounds((ids) => ids.filter((key) => key !== id));
-      dispatch({ type: 'SET_SOUND_PLAYING', id, playing: false });
-      applyMix();
-      return;
-    }
+    if (!prior) return;
+    active.current.delete(id);
+    readyLayers.current.delete(id);
+    prior.stop();
+    setPendingSounds((ids) => ids.filter((key) => key !== id));
+    dispatch({ type: 'SET_SOUND_PLAYING', id, playing: false });
+  }
+
+  function startAmbient(id: string) {
+    if (active.current.has(id)) return;
     const sound = sounds.find((item) => item.id === id);
     if (!sound || !Object.hasOwn(sources, id)) return;
     try {
       const layer = mixer.start(sources[id]);
       active.current.set(id, layer);
       setPendingSounds((ids) => [...ids, id]);
-      applyMix();
       void layer.ready.then(() => {
         if (active.current.get(id) !== layer) return;
         readyLayers.current.add(id);
@@ -131,11 +132,29 @@ export function MellowTimeAudioProvider({ children }: PropsWithChildren) {
     }
   }
 
+  function toggleAmbient(id: string) {
+    setAmbientError(null);
+    if (active.current.has(id)) stopAmbient(id);
+    else startAmbient(id);
+  }
+
+  function playMixPreset(preset: MixPreset) {
+    const levels = preset.levels.filter(({ id }) => Object.hasOwn(sources, id));
+    if (!levels.length) return;
+    setAmbientError(null);
+    const desired = new Set(levels.map(({ id }) => id));
+    for (const id of active.current.keys()) if (!desired.has(id)) stopAmbient(id);
+    dispatch({ type: 'SET_MIX_VOLUMES', levels });
+    // Start all new layers within the same tap so mobile audio can unlock.
+    for (const { id } of levels) startAmbient(id);
+  }
+
   return (
     <AudioContext.Provider value={{
       ambientError,
       pendingSounds,
       toggleAmbient,
+      playMixPreset,
       stopAllAmbient,
       prepareChime: () => { if (completionSound) void chime.prepare().catch(() => {}); },
       previewChime: () => chime.play(),

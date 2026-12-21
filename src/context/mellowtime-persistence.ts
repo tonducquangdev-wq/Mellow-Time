@@ -1,9 +1,10 @@
+import { parseMixPresets } from './mellowtime-mix-presets.ts';
 import type { FocusHistory, MellowTimeState, Task, TimerSettings } from '@/types/mellowtime';
 
 export const WORKSPACE_STORAGE_KEY = 'mellowtime.workspace';
 export const FOCUS_STORAGE_KEY = 'mellowtime.focus-history';
 
-type Workspace = Pick<MellowTimeState, 'tasks' | 'activeTaskId' | 'settings' | 'sounds'>;
+type Workspace = Pick<MellowTimeState, 'tasks' | 'activeTaskId' | 'settings' | 'sounds' | 'mixPresets'>;
 type StorageWriter = { setItem(key: string, value: string): Promise<void> };
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -62,21 +63,23 @@ export function restoreWorkspace(raw: string, initial: MellowTimeState): MellowT
     return { ...sound, playing: false, volume: valid ? volume : sound.volume };
   });
 
+  const mixPresets = parseMixPresets(data.mixPresets, new Set(sounds.map(({ id }) => id)));
+
   // A fresh app starts with the full configured focus phase, not an old countdown.
   const phaseDurationMs = settings.focusMinutes * 60_000;
-  return { ...initial, tasks, activeTaskId, settings, sounds, phaseDurationMs, remainingMs: phaseDurationMs };
+  return { ...initial, tasks, activeTaskId, settings, sounds, mixPresets, phaseDurationMs, remainingMs: phaseDurationMs };
 }
 
 export function workspaceChanged(before: Workspace, after: Workspace): boolean {
   return before.tasks !== after.tasks ||
-    before.activeTaskId !== after.activeTaskId || before.settings !== after.settings ||
+    before.activeTaskId !== after.activeTaskId || before.settings !== after.settings || before.mixPresets !== after.mixPresets ||
     (before.sounds !== after.sounds && (before.sounds.length !== after.sounds.length ||
       before.sounds.some((sound, i) => sound.id !== after.sounds[i].id || sound.volume !== after.sounds[i].volume)));
 }
 
-export function serializeWorkspace({ tasks, activeTaskId, settings, sounds }: Workspace): string {
+export function serializeWorkspace({ tasks, activeTaskId, settings, sounds, mixPresets }: Workspace): string {
   const soundVolumes = Object.fromEntries(sounds.map(({ id, volume }) => [id, volume]));
-  return JSON.stringify({ version: 1, tasks, activeTaskId, settings, soundVolumes });
+  return JSON.stringify({ version: 1, tasks, activeTaskId, settings, soundVolumes, mixPresets });
 }
 
 export function createWorkspaceWriter(storage: StorageWriter, onResult: (ok: boolean) => void) {

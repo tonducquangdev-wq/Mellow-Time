@@ -73,7 +73,7 @@ export default function WorkspaceBackup() {
       </Pressable>
       {open && (
         <View style={styles.content}>
-          <Text style={styles.note}>Chuyển công việc, cài đặt, âm lượng và lịch sử tập trung giữa các địa chỉ web. Tệp chỉ nằm trên thiết bị; giữ riêng nếu có công việc cá nhân.</Text>
+          <Text style={styles.note}>Chuyển công việc, cài đặt, bộ phối âm, âm lượng và lịch sử tập trung giữa các địa chỉ web. Tệp chỉ nằm trên thiết bị; giữ riêng nếu có công việc cá nhân.</Text>
           <View style={styles.actions}>
             <Pressable accessibilityRole="button" onPress={download} style={styles.button}>
               <Text style={styles.action}>Tải bản sao lưu</Text>

@@ -1,3 +1,4 @@
+import { captureMix, cleanMixName, MAX_MIX_NAME_LENGTH, MAX_MIX_PRESETS, mixNameKey, withMixVolumes } from './mellowtime-mix-presets';
 /** Pure reducer + helpers for MellowTime state — unit-testable, no React. */
 
 import type {
@@ -41,6 +42,7 @@ export const INITIAL_STATE: MellowTimeState = {
   tasks: SAMPLE_TASKS,
   activeTaskId: SAMPLE_TASKS.find((t) => !t.completed)?.id ?? null,
   sounds: AMBIENT_SOUNDS,
+  mixPresets: [],
   soundEnabled: true,
   activeModule: 'sounds',
   settings: { ...DEFAULT_TIMER_SETTINGS, keepScreenAwake: false },
@@ -193,6 +195,22 @@ export function mellowtimeReducer(
             : sound,
         ),
       };
+    case 'SAVE_MIX_PRESET': {
+      const name = cleanMixName(action.name);
+      if (!name || name.length > MAX_MIX_NAME_LENGTH || state.mixPresets.length >= MAX_MIX_PRESETS ||
+          !/^mix-[a-z0-9-]{1,76}$/.test(action.id) ||
+          state.mixPresets.some((item) => item.id === action.id || mixNameKey(item.name) === mixNameKey(name))) return state;
+      const levels = captureMix(state.sounds);
+      return levels.length ? { ...state, mixPresets: [...state.mixPresets, { id: action.id, name, levels }] } : state;
+    }
+    case 'DELETE_MIX_PRESET': {
+      const mixPresets = state.mixPresets.filter(({ id }) => id !== action.id);
+      return mixPresets.length === state.mixPresets.length ? state : { ...state, mixPresets };
+    }
+    case 'SET_MIX_VOLUMES': {
+      const sounds = withMixVolumes(state.sounds, action.levels);
+      return sounds === state.sounds ? state : { ...state, sounds };
+    }
     case 'SET_SOUND_MASTER':
       return { ...state, soundEnabled: action.enabled };
     case 'UPDATE_SETTINGS': {

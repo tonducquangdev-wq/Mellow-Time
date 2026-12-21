@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useMellowTimeAudio } from '@/audio/mellowtime-audio';
 import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
+import MixPresets from './mix-presets';
 import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
 
 function soundIconName(icon: string): SymbolViewProps['name'] {
@@ -39,6 +40,7 @@ export default function SoundsPanel() {
         )}
       </View>
       {ambientError && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Không phát được {ambientError}. Thử nhấn Phát lại.</Text>}
+      <MixPresets playingCount={playingCount} />
       <View style={styles.grid}>
         {sounds.map((sound) => {
           const loading = pendingSounds.includes(sound.id);

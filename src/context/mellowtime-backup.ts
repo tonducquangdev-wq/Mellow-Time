@@ -1,3 +1,5 @@
+import { parseMixPresets } from './mellowtime-mix-presets.ts';
+
 export const MAX_BACKUP_BYTES = 1024 * 1024;
 const format = 'mellowtime-backup';
 const pointerKey = 'mellowtime.web-backup-active';
@@ -70,6 +72,9 @@ export function parseBackup(raw: string): Backup {
             typeof volume !== 'number' || !Number.isFinite(volume) || volume < 0 || volume > 100) return invalid();
       }
     }
+    if (workspace.mixPresets !== undefined &&
+        (!Array.isArray(workspace.mixPresets) ||
+          parseMixPresets(workspace.mixPresets).length !== workspace.mixPresets.length)) return invalid();
     taskCount = workspace.tasks.length;
   }
 

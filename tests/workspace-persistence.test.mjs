@@ -10,6 +10,7 @@ const task = { id: 't1', title: 'Việc của mình', completed: false, createdA
 const sampleSound = { id: 'sound-rain', name: 'Mưa', volume: 60, playing: false };
 const initial = {
   sounds: [sampleSound],
+  mixPresets: [],
   tasks: [task], activeTaskId: task.id, remainingMs: 1_500_000, phaseDurationMs: 1_500_000,
   endsAt: null, settings: {
     focusMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15,

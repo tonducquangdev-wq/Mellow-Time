@@ -29,6 +29,9 @@ export interface AmbientSound {
   volume: number;
 }
 
+export type MixLevel = { id: string; volume: number };
+export type MixPreset = { id: string; name: string; levels: MixLevel[] };
+
 export interface TimerSettings {
   focusMinutes: number;
   shortBreakMinutes: number;
@@ -62,6 +65,7 @@ export interface MellowTimeState {
   activeTaskId: string | null;
 
   sounds: AmbientSound[];
+  mixPresets: MixPreset[];
   /** Master switch: mutes every ambient sound without touching the timer. */
   soundEnabled: boolean;
 
@@ -83,6 +87,9 @@ export type MellowTimeAction =
   | { type: 'SET_SOUND_PLAYING'; id: string; playing: boolean }
   | { type: 'STOP_ALL_SOUNDS' }
   | { type: 'SET_SOUND_VOLUME'; id: string; volume: number }
+  | { type: 'SAVE_MIX_PRESET'; id: string; name: string }
+  | { type: 'DELETE_MIX_PRESET'; id: string }
+  | { type: 'SET_MIX_VOLUMES'; levels: readonly MixLevel[] }
   | { type: 'SET_SOUND_MASTER'; enabled: boolean }
   | { type: 'UPDATE_SETTINGS'; settings: Partial<TimerSettings>; now: number };
 
