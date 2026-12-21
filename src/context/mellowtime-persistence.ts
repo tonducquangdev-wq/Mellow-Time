@@ -1,0 +1,94 @@
+import type { MellowTimeState, Task, TimerSettings } from '@/types/mellowtime';
+
+export const WORKSPACE_STORAGE_KEY = 'mellowtime.workspace';
+
+type Workspace = Pick<MellowTimeState, 'tasks' | 'activeTaskId' | 'settings'>;
+type StorageWriter = { setItem(key: string, value: string): Promise<void> };
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readTask(value: unknown): Task | null {
+  if (!record(value)) return null;
+  const { id, title, completed, createdAt } = value;
+  return typeof id === 'string' && id.length > 0 &&
+    typeof title === 'string' && title.trim().length > 0 &&
+    typeof completed === 'boolean' && typeof createdAt === 'number' && Number.isFinite(createdAt)
+    ? { id, title, completed, createdAt }
+    : null;
+}
+
+export function restoreWorkspace(raw: string, initial: MellowTimeState): MellowTimeState {
+  const data: unknown = JSON.parse(raw);
+  if (!record(data) || data.version !== 1 || !Array.isArray(data.tasks) || !record(data.settings)) {
+    // Do not silently replace an unreadable snapshot or a newer schema.
+    throw new Error('Unsupported MellowTime workspace snapshot');
+  }
+
+  const tasks: Task[] = [];
+  const ids = new Set<string>();
+  for (const entry of data.tasks) {
+    const task = readTask(entry);
+    if (!task || ids.has(task.id)) continue;
+    ids.add(task.id);
+    tasks.push(task);
+  }
+
+  const settings: TimerSettings = { ...initial.settings };
+  for (const key of ['focusMinutes', 'shortBreakMinutes', 'longBreakMinutes'] as const) {
+    const value = data.settings[key];
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 480) {
+      settings[key] = value;
+    }
+  }
+  for (const key of ['autoAdvance', 'completionSound', 'keepScreenAwake'] as const) {
+    const value = data.settings[key];
+    if (typeof value === 'boolean') settings[key] = value;
+  }
+
+  const savedActiveTaskId = data.activeTaskId;
+  const activeTaskId = savedActiveTaskId === null ? null
+    : typeof savedActiveTaskId === 'string' && tasks.some((task) => task.id === savedActiveTaskId && !task.completed)
+      ? savedActiveTaskId
+      : tasks.find((task) => !task.completed)?.id ?? null;
+
+  // A fresh app starts with the full configured focus phase, not an old countdown.
+  const phaseDurationMs = settings.focusMinutes * 60_000;
+  return { ...initial, tasks, activeTaskId, settings, phaseDurationMs, remainingMs: phaseDurationMs };
+}
+
+export function workspaceChanged(before: Workspace, after: Workspace): boolean {
+  return before.tasks !== after.tasks ||
+    before.activeTaskId !== after.activeTaskId || before.settings !== after.settings;
+}
+
+export function serializeWorkspace({ tasks, activeTaskId, settings }: Workspace): string {
+  return JSON.stringify({ version: 1, tasks, activeTaskId, settings });
+}
+
+/** Start the first write immediately; coalesce overlapping updates behind it. */
+export function createWorkspaceWriter(storage: StorageWriter, onResult: (ok: boolean) => void) {
+  let writing = false;
+  let pending: string | undefined;
+
+  async function flush() {
+    writing = true;
+    while (pending !== undefined) {
+      const next = pending;
+      pending = undefined;
+      try {
+        await storage.setItem(WORKSPACE_STORAGE_KEY, next);
+        onResult(true);
+      } catch {
+        onResult(false);
+      }
+    }
+    writing = false;
+  }
+
+  return (workspace: Workspace) => {
+    pending = serializeWorkspace(workspace);
+    if (!writing) void flush();
+  };
+}

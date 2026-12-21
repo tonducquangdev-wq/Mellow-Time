@@ -6,17 +6,26 @@ import {
   useSyncExternalStore,
   type PropsWithChildren,
 } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 
+import { GMColors } from '@/constants/mellowtime-theme';
 import type { MellowTimeAction, MellowTimeState } from '@/types/mellowtime';
+import { createWorkspaceWriter, restoreWorkspace, workspaceChanged, WORKSPACE_STORAGE_KEY } from './mellowtime-persistence';
 import { INITIAL_STATE, mellowtimeReducer } from './mellowtime-reducer';
 
 function createStore() {
   let state = INITIAL_STATE;
+  let write: ReturnType<typeof createWorkspaceWriter> | undefined;
   const listeners = new Set<() => void>();
   return {
     getState: () => state,
+    restore(snapshot: MellowTimeState, writer?: ReturnType<typeof createWorkspaceWriter>) {
+      state = snapshot;
+      write = writer;
+      listeners.forEach((listener) => listener());
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
@@ -24,7 +33,9 @@ function createStore() {
     dispatch(action: MellowTimeAction) {
       const next = mellowtimeReducer(state, action);
       if (next !== state) {
+        const persist = workspaceChanged(state, next);
         state = next;
+        if (persist) write?.(next);
         listeners.forEach((listener) => listener());
       }
     },
@@ -36,6 +47,28 @@ let keepAwakeRequest = 0;
 
 export function MellowTimeProvider({ children }: PropsWithChildren) {
   const [store] = useState(createStore);
+  const [ready, setReady] = useState(false);
+  const [storageOk, setStorageOk] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(WORKSPACE_STORAGE_KEY);
+        if (!active) return;
+        const restored = raw === null ? INITIAL_STATE : restoreWorkspace(raw, INITIAL_STATE);
+        store.restore(restored, createWorkspaceWriter(AsyncStorage, (ok) => {
+          if (active) setStorageOk(ok);
+        }));
+      } catch {
+        if (!active) return;
+        // Don't overwrite existing data if the storage read failed.
+        setStorageOk(false);
+      }
+      if (active) setReady(true);
+    })();
+    return () => { active = false; };
+  }, [store]);
   const running = useSyncExternalStore(
     store.subscribe,
     () => store.getState().endsAt !== null,
@@ -115,7 +148,26 @@ export function MellowTimeProvider({ children }: PropsWithChildren) {
     };
   }, [running, store]);
 
-  return <MellowTimeContext.Provider value={store}>{children}</MellowTimeContext.Provider>;
+  if (!ready) {
+    return (
+      <View style={styles.startup}>
+        <Text accessibilityLiveRegion="polite" style={styles.storageText}>Đang mở MellowTime…</Text>
+      </View>
+    );
+  }
+
+  return (
+    <MellowTimeContext.Provider value={store}>
+      <View style={styles.workspace}>
+        {!storageOk && (
+          <Text accessibilityLiveRegion="polite" style={[styles.storageText, styles.storageWarning]}>
+            Chưa lưu được trên thiết bị. Thay đổi có thể mất khi đóng ứng dụng.
+          </Text>
+        )}
+        {children}
+      </View>
+    </MellowTimeContext.Provider>
+  );
 }
 
 function useMellowTimeStore() {
@@ -137,3 +189,10 @@ export function useMellowTimeSelector<T>(selector: (state: MellowTimeState) => T
     () => selector(INITIAL_STATE),
   );
 }
+
+const styles = StyleSheet.create({
+  workspace: { flex: 1 },
+  startup: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: GMColors.background },
+  storageText: { color: GMColors.text },
+  storageWarning: { backgroundColor: GMColors.background, color: GMColors.accent, padding: 12 },
+});

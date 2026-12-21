@@ -3,8 +3,9 @@ import { useEffect } from 'react';
 import './rio-assistant.css';
 
 const scriptId = 'mellowtime-rio-sdk';
-const sdkUrl = 'https://rio-ai.pages.dev/sdk/rio.js';
-const sdkIntegrity = 'sha384-pl3/Kb5L09PWwmU/l5zgRyZuF11iDRIqaEtJ96SO5WJZBEhDNWF9asznUjhIs4Hu';
+// Keep the versioned local file and integrity value in sync on SDK upgrades.
+const sdkUrl = `${(process.env.EXPO_BASE_URL ?? '').replace(/\/$/, '')}/rio/rio-7.3.1.js`;
+const sdkIntegrity = 'sha384-VpjLuL/tytcRbjHbnE3jeuashYewyVwObOduUShfG+QBfB5Z1+sn2ARLqNTxN01/';
 
 const options = {
   position: 'bottom-right',
@@ -22,17 +23,6 @@ type RioWindow = Window & {
   Rio?: { init: (config: typeof options) => unknown };
 };
 
-async function clearRioCacheEntries() {
-  const cacheStorage = window.caches;
-  if (!cacheStorage) return;
-
-  const names = await cacheStorage.keys();
-  await Promise.allSettled(names.map(async (name) => {
-    const cache = await cacheStorage.open(name);
-    await cache.delete(sdkUrl, { ignoreSearch: true, ignoreVary: true });
-  }));
-}
-
 function loadRio() {
   if (document.getElementById(scriptId)) return;
 
@@ -41,7 +31,6 @@ function loadRio() {
   script.async = true;
   script.fetchPriority = 'low';
   script.integrity = sdkIntegrity;
-  script.crossOrigin = 'anonymous';
   script.referrerPolicy = 'no-referrer';
   const onFailure = () => {
     script.remove();
@@ -59,13 +48,8 @@ function loadRio() {
     }
   }, { once: true });
 
+  script.src = sdkUrl;
   document.head.append(script);
-  // Keep the singleton guard in place while clearing any older Cache Storage entries.
-  void clearRioCacheEntries().catch(() => {
-    // Storage can be unavailable in private or restricted browsing contexts.
-  }).then(() => {
-    script.src = sdkUrl;
-  });
 }
 
 export default function RioAssistant() {
