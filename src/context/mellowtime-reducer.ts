@@ -1,0 +1,197 @@
+/** Pure reducer + helpers for MellowTime state — unit-testable, no React. */
+
+import type {
+  MellowTimeAction,
+  MellowTimeState,
+  TimerMode,
+} from '@/types/mellowtime';
+import {
+  DEFAULT_TIMER_SETTINGS,
+  FOCUS_CYCLE_LENGTH,
+  SAMPLE_SOUNDS,
+  SAMPLE_TASKS,
+} from '@/constants/mellowtime-theme';
+
+export function secondsForMode(
+  mode: TimerMode,
+  settings: MellowTimeState['settings'],
+): number {
+  switch (mode) {
+    case 'focus':
+      return settings.focusMinutes * 60;
+    case 'shortBreak':
+      return settings.shortBreakMinutes * 60;
+    case 'longBreak':
+      return settings.longBreakMinutes * 60;
+  }
+}
+
+export const INITIAL_STATE: MellowTimeState = {
+  mode: 'focus',
+  remainingMs: DEFAULT_TIMER_SETTINGS.focusMinutes * 60_000,
+  phaseDurationMs: DEFAULT_TIMER_SETTINGS.focusMinutes * 60_000,
+  endsAt: null,
+  pausedByLeave: false,
+  completedFocusInCycle: 0,
+  totalFocusSessions: 0,
+  focusedMinutesLive: 0,
+  tasks: SAMPLE_TASKS,
+  activeTaskId: SAMPLE_TASKS.find((t) => !t.completed)?.id ?? null,
+  sounds: SAMPLE_SOUNDS,
+  soundEnabled: true,
+  activeModule: 'sounds',
+  settings: { ...DEFAULT_TIMER_SETTINGS, keepScreenAwake: false },
+};
+
+function resetPhase(state: MellowTimeState, mode: TimerMode): MellowTimeState {
+  const phaseDurationMs = secondsForMode(mode, state.settings) * 1_000;
+  return { ...state, mode, remainingMs: phaseDurationMs, phaseDurationMs, endsAt: null };
+}
+
+function reconcileTimer(state: MellowTimeState, now: number): MellowTimeState {
+  let current = state;
+  while (current.endsAt !== null) {
+    const endsAt = current.endsAt;
+    const remainingMs = Math.min(current.remainingMs, Math.max(0, endsAt - now));
+    const elapsedMs = current.remainingMs - remainingMs;
+    const focusedMinutesLive = current.focusedMinutesLive +
+      (current.mode === 'focus' ? elapsedMs / 60_000 : 0);
+
+    if (remainingMs > 0) {
+      return elapsedMs === 0 ? current : { ...current, remainingMs, focusedMinutesLive };
+    }
+
+    const finishedFocus = current.mode === 'focus';
+    const completedFocusInCycle =
+      (current.completedFocusInCycle + Number(finishedFocus)) % FOCUS_CYCLE_LENGTH;
+    const nextMode = finishedFocus
+      ? completedFocusInCycle === 0 ? 'longBreak' : 'shortBreak'
+      : 'focus';
+    current = resetPhase({
+      ...current,
+      completedFocusInCycle,
+      totalFocusSessions: current.totalFocusSessions + Number(finishedFocus),
+      focusedMinutesLive,
+    }, nextMode);
+
+    if (!current.settings.autoAdvance) return current;
+
+    let startsAt = endsAt;
+    if (nextMode === 'focus' && completedFocusInCycle === 0) {
+      // Skip whole cycles during a long suspension, then reconcile the last partial cycle.
+      const { focusMinutes, shortBreakMinutes, longBreakMinutes } = current.settings;
+      const cycleMs = (focusMinutes * FOCUS_CYCLE_LENGTH +
+        shortBreakMinutes * (FOCUS_CYCLE_LENGTH - 1) + longBreakMinutes) * 60_000;
+      const cycles = Math.floor((now - startsAt) / cycleMs);
+      startsAt += cycles * cycleMs;
+      current.focusedMinutesLive += cycles * FOCUS_CYCLE_LENGTH * focusMinutes;
+      current.totalFocusSessions += cycles * FOCUS_CYCLE_LENGTH;
+    }
+    current = { ...current, endsAt: startsAt + current.phaseDurationMs };
+  }
+  return current;
+}
+
+export function mellowtimeReducer(
+  state: MellowTimeState,
+  action: MellowTimeAction,
+): MellowTimeState {
+  switch (action.type) {
+    case 'TICK':
+      return reconcileTimer(state, action.now);
+    case 'PAUSE': {
+      if (state.endsAt === null) return state;
+      return {
+        ...reconcileTimer(state, action.now),
+        endsAt: null,
+        pausedByLeave: action.byLeave === true,
+      };
+    }
+    case 'TOGGLE_RUNNING': {
+      if (state.endsAt !== null) return mellowtimeReducer(state, { type: 'PAUSE', now: action.now });
+      return { ...state, endsAt: action.now + state.remainingMs, pausedByLeave: false };
+    }
+    case 'SET_MODE': {
+      const current = reconcileTimer(state, action.now);
+      return current.mode === action.mode ? current : resetPhase(current, action.mode);
+    }
+    case 'RESET': {
+      const current = reconcileTimer(state, action.now);
+      return { ...resetPhase(current, current.mode), pausedByLeave: false };
+    }
+    case 'SET_MODULE':
+      return { ...state, activeModule: action.module };
+    case 'ADD_TASK': {
+      const tasks = [...state.tasks, action.task];
+      return {
+        ...state,
+        tasks,
+        activeTaskId: state.activeTaskId ?? action.task.id,
+      };
+    }
+    case 'TOGGLE_TASK': {
+      const tasks = state.tasks.map((task) =>
+        task.id === action.id ? { ...task, completed: !task.completed } : task,
+      );
+      return {
+        ...state,
+        tasks,
+        activeTaskId: state.activeTaskId === action.id
+          ? (tasks.find((task) => !task.completed)?.id ?? null)
+          : state.activeTaskId,
+      };
+    }
+    case 'DELETE_TASK': {
+      const tasks = state.tasks.filter((task) => task.id !== action.id);
+      return {
+        ...state,
+        tasks,
+        activeTaskId:
+          state.activeTaskId === action.id
+            ? (tasks.find((t) => !t.completed)?.id ?? null)
+            : state.activeTaskId,
+      };
+    }
+    case 'SET_ACTIVE_TASK':
+      return action.id === null || state.tasks.some((task) => task.id === action.id && !task.completed)
+        ? { ...state, activeTaskId: action.id }
+        : state;
+    case 'TOGGLE_SOUND':
+      return {
+        ...state,
+        sounds: state.sounds.map((sound) =>
+          sound.id === action.id
+            ? { ...sound, playing: !sound.playing }
+            : sound,
+        ),
+      };
+    case 'SET_SOUND_VOLUME':
+      return {
+        ...state,
+        sounds: state.sounds.map((sound) =>
+          sound.id === action.id
+            ? { ...sound, volume: Math.max(0, Math.min(100, action.volume)) }
+            : sound,
+        ),
+      };
+    case 'SET_SOUND_MASTER':
+      return { ...state, soundEnabled: action.enabled };
+    case 'UPDATE_SETTINGS': {
+      const current = reconcileTimer(state, action.now);
+      const settings = { ...current.settings, ...action.settings };
+      for (const key of ['focusMinutes', 'shortBreakMinutes', 'longBreakMinutes'] as const) {
+        if (!Number.isInteger(settings[key]) || settings[key] < 1 || settings[key] > 480) {
+          settings[key] = current.settings[key];
+        }
+      }
+      const updated = { ...current, settings };
+      return current.endsAt === null &&
+        current.remainingMs === current.phaseDurationMs &&
+        secondsForMode(current.mode, settings) !== secondsForMode(current.mode, current.settings)
+        ? resetPhase(updated, current.mode)
+        : updated;
+    }
+    default:
+      return state;
+  }
+}

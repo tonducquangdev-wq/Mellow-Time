@@ -1,0 +1,13 @@
+/* Rio accounts for safe-area insets inside its host. Reserve the mobile tab bar as well. */
+@media (max-width: 767px), (orientation: landscape) and (max-height: 519px) {
+  [data-rio-sdk] {
+    bottom: 72px;
+  }
+}
+
+/* On short portrait screens, dock above the Pomodoro action row. */
+@media (max-width: 767px) and (max-height: 730px) and (orientation: portrait) {
+  [data-rio-sdk] {
+    bottom: max(72px, calc(100dvh - 410px));
+  }
+}

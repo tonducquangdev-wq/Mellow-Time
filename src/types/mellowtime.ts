@@ -1,0 +1,94 @@
+/**
+ * Shared domain types for MellowTime.
+ * Kept platform-agnostic so business logic/types can be reused between
+ * the Expo (React Native) and any future web surface without sharing UI.
+ */
+
+export type TimerMode = 'focus' | 'shortBreak' | 'longBreak';
+
+export type AppModule = 'sounds' | 'tasks' | 'analytics' | 'settings';
+
+export interface Task {
+  id: string;
+  title: string;
+  completed: boolean;
+  createdAt: number;
+}
+
+export interface AmbientSound {
+  id: string;
+  name: string;
+  description: string;
+  /** SF Symbol name rendered by expo-symbols (fallback handled by the library). */
+  icon: string;
+  playing: boolean;
+  /** 0..100 */
+  volume: number;
+}
+
+export interface TimerSettings {
+  focusMinutes: number;
+  shortBreakMinutes: number;
+  longBreakMinutes: number;
+  /** When true, move to the next phase automatically when a phase finishes. */
+  autoAdvance: boolean;
+  /** Play a completion cue when a phase finishes (UI state only for now). */
+  completionSound: boolean;
+  keepScreenAwake: boolean;
+}
+
+export interface MellowTimeState {
+  mode: TimerMode;
+  remainingMs: number;
+  phaseDurationMs: number;
+  endsAt: number | null;
+  pausedByLeave: boolean;
+  /** Number of finished focus sessions modulo the cycle length. */
+  completedFocusInCycle: number;
+  /** Lifetime finished focus sessions in this app run (drives Analytics). */
+  totalFocusSessions: number;
+  /**
+   * Minutes of focus accumulated by actually running the timer in this
+   * session. Analytics displays it alongside the sample history.
+   */
+  focusedMinutesLive: number;
+
+  tasks: Task[];
+  activeTaskId: string | null;
+
+  sounds: AmbientSound[];
+  /** Master switch: mutes every ambient sound without touching the timer. */
+  soundEnabled: boolean;
+
+  activeModule: AppModule;
+  settings: TimerSettings;
+}
+
+export type MellowTimeAction =
+  | { type: 'TICK'; now: number }
+  | { type: 'TOGGLE_RUNNING'; now: number }
+  | { type: 'PAUSE'; now: number; byLeave?: boolean }
+  | { type: 'SET_MODE'; mode: TimerMode; now: number }
+  | { type: 'RESET'; now: number }
+  | { type: 'SET_MODULE'; module: AppModule }
+  | { type: 'ADD_TASK'; task: Task }
+  | { type: 'TOGGLE_TASK'; id: string }
+  | { type: 'DELETE_TASK'; id: string }
+  | { type: 'SET_ACTIVE_TASK'; id: string | null }
+  | { type: 'TOGGLE_SOUND'; id: string }
+  | { type: 'SET_SOUND_VOLUME'; id: string; volume: number }
+  | { type: 'SET_SOUND_MASTER'; enabled: boolean }
+  | { type: 'UPDATE_SETTINGS'; settings: Partial<TimerSettings>; now: number };
+
+export interface TimerModeInfo {
+  id: TimerMode;
+  label: string;
+  /** Duration key inside TimerSettings. */
+  durationKey: 'focusMinutes' | 'shortBreakMinutes' | 'longBreakMinutes';
+}
+
+export const TIMER_MODES: TimerModeInfo[] = [
+  { id: 'focus', label: 'Tập trung', durationKey: 'focusMinutes' },
+  { id: 'shortBreak', label: 'Nghỉ ngắn', durationKey: 'shortBreakMinutes' },
+  { id: 'longBreak', label: 'Nghỉ dài', durationKey: 'longBreakMinutes' },
+];
