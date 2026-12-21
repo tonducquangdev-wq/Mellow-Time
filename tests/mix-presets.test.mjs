@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { captureMix, cleanMixName, MAX_MIX_PRESETS, mixNameKey, parseMixPresets, withMixVolumes } from '../src/context/mellowtime-mix-presets.ts';
+import { captureMix, cleanMixName, getFocusSoundLabel, MAX_MIX_PRESETS, mixNameKey, parseMixPresets, withMixVolumes } from '../src/context/mellowtime-mix-presets.ts';
 import { createWorkspaceWriter, restoreWorkspace, serializeWorkspace, workspaceChanged } from '../src/context/mellowtime-persistence.ts';
 import { exportBackup, parseBackup } from '../src/context/mellowtime-backup.ts';
 
@@ -48,4 +48,15 @@ test('workspace and backup preserve mixes but play nothing on reload', async () 
   const old = JSON.parse(raw);
   delete old.mixPresets;
   assert.deepEqual(restoreWorkspace(JSON.stringify(old), initial).mixPresets, []);
+});
+
+test('focus sound badge names only a unique, ready, and exact saved mix', () => {
+  const playing = [{ ...rain, volume: 70 }, { ...forest, volume: 0, playing: true }];
+  assert.equal(getFocusSoundLabel(playing, [preset], false), 'Đọc sách');
+  assert.equal(getFocusSoundLabel(playing, [preset], true), 'Đang tải âm nền…');
+  assert.equal(getFocusSoundLabel([playing[0]], [preset], false), '1 lớp âm nền đang phát');
+  assert.equal(getFocusSoundLabel(playing, [preset, { ...preset, name: 'Another' }], false), '1 lớp âm nền đang phát');
+  assert.equal(getFocusSoundLabel([...playing, ocean], [preset], false), '2 lớp âm nền đang phát');
+  assert.equal(getFocusSoundLabel([playing[1]], [preset], false), null);
+  assert.equal(getFocusSoundLabel([], [preset], false), null);
 });

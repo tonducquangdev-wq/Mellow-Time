@@ -71,3 +71,18 @@ export function withMixVolumes(sounds: AmbientSound[], levels: readonly MixLevel
   });
   return changed ? next : sounds;
 }
+
+export function getFocusSoundLabel(
+  sounds: readonly AmbientSound[],
+  presets: readonly MixPreset[],
+  loading: boolean,
+): string | null {
+  if (loading) return 'Đang tải âm nền…';
+  const active = new Map(sounds.filter(({ playing }) => playing).map(({ id, volume }) => [id, volume]));
+  const audible = Array.from(active.values()).filter((volume) => volume > 0).length;
+  if (audible === 0) return null;
+  const matches = presets.filter(({ levels }) =>
+    levels.length === active.size && levels.every(({ id, volume }) => active.get(id) === volume),
+  );
+  return matches.length === 1 ? matches[0].name : `${audible} lớp âm nền đang phát`;
+}

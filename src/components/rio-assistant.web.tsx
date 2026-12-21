@@ -19,9 +19,23 @@ const options = {
   context: 'MellowTime là ứng dụng Pomodoro có đồng hồ tập trung, nghỉ ngắn và nghỉ dài. Người dùng có thể quản lý công việc, xem thống kê và chỉnh thời lượng phiên trong Cài đặt.',
 } as const;
 
+type RioInstance = { hide(): void; show(): void };
 type RioWindow = Window & {
-  Rio?: { init: (config: typeof options) => unknown };
+  Rio?: { init: (config: typeof options) => RioInstance };
 };
+
+let instance: RioInstance | undefined;
+let hiddenForFocus = false;
+
+function syncFocusVisibility() {
+  if (!instance) return;
+  const focused = !!document.querySelector('[data-mellow-focus="active"]');
+  if (focused === hiddenForFocus) return;
+  hiddenForFocus = focused;
+  // SDK hide closes the dialog and stops its voice session before hiding.
+  if (focused) instance.hide();
+  else instance.show();
+}
 
 function loadRio() {
   if (document.getElementById(scriptId)) return;
@@ -41,8 +55,9 @@ function loadRio() {
   script.addEventListener('load', () => {
     try {
       const rio = (window as RioWindow).Rio;
-      if (rio) rio.init(options);
-      else onFailure();
+      if (!rio) return onFailure();
+      instance = rio.init(options);
+      syncFocusVisibility();
     } catch {
       onFailure();
     }
@@ -56,7 +71,11 @@ export default function RioAssistant() {
   useEffect(() => {
     loadRio();
     window.addEventListener('online', loadRio);
-    return () => window.removeEventListener('online', loadRio);
+    document.addEventListener('mellow-focus-visibility', syncFocusVisibility);
+    return () => {
+      window.removeEventListener('online', loadRio);
+      document.removeEventListener('mellow-focus-visibility', syncFocusVisibility);
+    };
   }, []);
 
   return null;

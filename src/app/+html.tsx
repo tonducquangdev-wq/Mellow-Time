@@ -16,6 +16,9 @@ const viewportCss = `
 [data-mellow-viewport="desktop"] {
   padding-bottom: env(safe-area-inset-bottom, 0px) !important;
 }
+[data-mellow-focus="active"] [data-mellow-focus-controls="true"] {
+  padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+}
 [data-mellow-tab-bar="flush"] {
   padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)) !important;
 }

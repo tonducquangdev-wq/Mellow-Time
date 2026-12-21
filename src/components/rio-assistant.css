@@ -11,3 +11,8 @@
     bottom: max(72px, calc(100dvh - 410px));
   }
 }
+
+/* Keep the mobile session free of floating controls until it is paused. */
+body:has([data-mellow-focus="active"]) [data-rio-sdk] {
+  display: none;
+}

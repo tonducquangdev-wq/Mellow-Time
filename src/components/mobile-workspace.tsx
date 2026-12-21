@@ -1,9 +1,11 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, type ComponentRef } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ModulePanel } from '@/components/right-panel';
+import MobileFocusScreen from '@/components/timer/mobile-focus-screen';
 import MobileTimer from '@/components/timer/mobile-timer';
 import { GMColors } from '@/constants/mellowtime-theme';
 import { useMellowTimeSelector } from '@/context/mellowtime-context';
@@ -32,6 +34,34 @@ export default function MobileWorkspace({ width, landscape, flushWebNav }: {
 }) {
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const active = tabs.find(({ id }) => id === tab)?.id ?? 'focus';
+  const isRunning = useMellowTimeSelector((state) => state.endsAt !== null);
+  const inFocusScreen = active === 'focus' && isRunning;
+  const timerAction = useRef<ComponentRef<typeof Pressable>>(null);
+  const transferFocus = useRef(false);
+
+  useEffect(() => {
+    if (!transferFocus.current) return;
+    transferFocus.current = false;
+    timerAction.current?.focus();
+  }, [inFocusScreen]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !inFocusScreen) return;
+    document.dispatchEvent(new Event('mellow-focus-visibility'));
+    return () => { document.dispatchEvent(new Event('mellow-focus-visibility')); };
+  }, [inFocusScreen]);
+
+  function rememberAction() {
+    if (Platform.OS === 'web') transferFocus.current = true;
+  }
+
+  if (inFocusScreen) {
+    return (
+      <View style={styles.workspace} {...(flushWebNav ? { dataSet: { mellowFocus: 'active' } } : {})}>
+        <MobileFocusScreen width={width} landscape={landscape} actionRef={timerAction} onAction={rememberAction} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.workspace}>
@@ -48,7 +78,8 @@ export default function MobileWorkspace({ width, landscape, flushWebNav }: {
             contentContainerStyle={styles.timerContent}
             contentInsetAdjustmentBehavior="never"
           >
-            <MobileTimer width={width} landscape={landscape} onOpenTasks={() => showTab('tasks')} />
+            <MobileTimer width={width} landscape={landscape} onOpenTasks={() => showTab('tasks')}
+              actionRef={timerAction} onAction={rememberAction} />
           </ScrollView>
         ) : (
           <ModulePanel key={active} active={active} />

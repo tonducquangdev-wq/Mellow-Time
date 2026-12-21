@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
-import { memo } from 'react';
+import { memo, type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GMColors } from '@/constants/mellowtime-theme';
@@ -19,10 +19,12 @@ const dialMarks = Array.from({ length: 48 }, (_, index) => {
   };
 });
 
-export default function MobileTimer({ width, landscape, onOpenTasks }: {
+export default function MobileTimer({ width, landscape, onOpenTasks, actionRef, onAction }: {
   width: number;
   landscape: boolean;
   onOpenTasks: () => void;
+  actionRef: Ref<ComponentRef<typeof Pressable>>;
+  onAction: () => void;
 }) {
   const { mode, progress, isRunning, clock, completedFocusInCycle, cycleLength, toggle, reset, setMode } = usePomodoro();
   const taskTitle = useMellowTimeSelector((state) =>
@@ -73,7 +75,8 @@ export default function MobileTimer({ width, landscape, onOpenTasks }: {
             style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityLabel={actionLabel}
-            onPress={toggle}
+            ref={actionRef}
+            onPress={() => { onAction(); toggle(); }}
           >
             <SymbolView
               name={isRunning
