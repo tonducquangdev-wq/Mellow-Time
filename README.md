@@ -89,7 +89,7 @@ Công việc, việc đang chọn và cài đặt Pomodoro được lưu tự đ
 
 Bật **Âm thanh hoàn thành** trong Cài đặt để nghe chuông khi kết thúc phiên tập trung hoặc phiên nghỉ. Dùng **Nghe thử** để kiểm tra âm lượng. Chuông không phải thông báo hệ điều hành và không kêu khi ứng dụng ở nền; đồng hồ vẫn tạm dừng khi rời ứng dụng như trước.
 
-Mục **Âm thanh** có bốn âm nền tổng hợp, phát từng âm một và dừng khi rời ứng dụng. Trên Safari iPhone, dùng nút âm lượng của thiết bị nếu trình duyệt không cho chỉnh từ thanh âm lượng trong app. Các tệp âm thanh đóng gói sẵn, được tạo bởi `scripts/generate-audio.py`; app không cần quyền micro để phát âm nền hay chuông.
+Mục **Âm thanh** có chín âm nền tổng hợp. Bật nhiều lớp cùng lúc, chỉnh âm lượng riêng từng lớp, hoặc chọn **Tắt tất cả**. Mức âm từng lớp được lưu trên thiết bị, nhưng app không tự phát khi mở lại và âm nền vẫn dừng khi rời ứng dụng. Các tệp âm thanh đóng gói sẵn, được tạo bởi `scripts/generate-audio.py`; app không cần quyền micro để phát âm nền hay chuông.
 
 ## Cài Mellow Time từ bản web (PWA)
 

@@ -6,6 +6,11 @@ import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowti
 import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
 
 function soundIconName(icon: string): SymbolViewProps['name'] {
+  if (icon.includes('bolt')) return { ios: 'cloud.bolt.rain.fill', android: 'thunderstorm', web: 'thunderstorm' };
+  if (icon.includes('drop')) return { ios: 'drop.fill', android: 'water_drop', web: 'water_drop' };
+  if (icon.includes('wind')) return { ios: 'wind', android: 'air', web: 'air' };
+  if (icon.includes('moon')) return { ios: 'moon.stars.fill', android: 'nightlight', web: 'nightlight' };
+  if (icon.includes('path')) return { ios: 'waveform.path', android: 'graphic_eq', web: 'graphic_eq' };
   if (icon.includes('cloud')) return { ios: 'cloud.rain.fill', android: 'cloud', web: 'cloud' };
   if (icon.includes('leaf')) return { ios: 'leaf.fill', android: 'eco', web: 'eco' };
   if (icon.includes('wave')) return { ios: 'waveform', android: 'waves', web: 'waves' };
@@ -15,16 +20,29 @@ function soundIconName(icon: string): SymbolViewProps['name'] {
 
 export default function SoundsPanel() {
   const dispatch = useMellowTimeDispatch();
-  const { ambientError, toggleAmbient } = useMellowTimeAudio();
+  const { ambientError, pendingSounds, toggleAmbient, stopAllAmbient } = useMellowTimeAudio();
   const sounds = useMellowTimeSelector((state) => state.sounds);
+  const playingCount = sounds.filter((sound) => sound.playing).length;
   return (
     <View>
       <Text style={styles.title} accessibilityRole="header">Âm thanh</Text>
-      <Text style={styles.subtitle}>Chọn một âm nền để phát khi MellowTime đang mở.</Text>
-      {ambientError && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Không phát được âm nền. Thử nhấn Phát lại.</Text>}
+      <Text style={styles.subtitle}>Bật nhiều âm cùng lúc và chỉnh riêng từng lớp.</Text>
+      <View style={styles.mixStatus}>
+        <Text accessibilityLiveRegion="polite" style={styles.mixCount}>
+          {playingCount ? `Đang phát ${playingCount} lớp` : 'Chưa phát âm nền'}
+          {pendingSounds.length ? ` · Đang tải ${pendingSounds.length}` : ''}
+        </Text>
+        {(playingCount > 0 || pendingSounds.length > 0) && (
+          <Pressable accessibilityRole="button" onPress={stopAllAmbient} style={styles.playBtn}>
+            <Text style={styles.playBtnText}>Tắt tất cả</Text>
+          </Pressable>
+        )}
+      </View>
+      {ambientError && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Không phát được {ambientError}. Thử nhấn Phát lại.</Text>}
       <View style={styles.grid}>
-        {sounds.map((sound) => (
-          <View key={sound.id} style={[styles.card, sound.playing && styles.cardPlaying]}>
+        {sounds.map((sound) => {
+          const loading = pendingSounds.includes(sound.id);
+          return <View key={sound.id} style={[styles.card, sound.playing && styles.cardPlaying]}>
             <View style={styles.cardHeader}>
               <View style={[styles.iconWrap, sound.playing && styles.iconWrapPlaying]}>
                 <SymbolView name={soundIconName(sound.icon)} size={20} weight="bold" tintColor={sound.playing ? GMColors.onAccent : GMColors.primarySage} />
@@ -39,16 +57,16 @@ export default function SoundsPanel() {
               <View style={styles.volumeBar}><View style={[styles.volumeFill, { width: `${sound.volume}%` }]} /></View>
             </View>
             <View style={styles.cardFooter}>
-              <Pressable style={({ pressed }) => [styles.playBtn, sound.playing && styles.playBtnPlaying, pressed && styles.pressed]} onPress={() => toggleAmbient(sound.id)} accessibilityRole="button" accessibilityLabel={sound.name} aria-pressed={sound.playing}>
-                <Text style={[styles.playBtnText, sound.playing && {color: GMColors.onAccent}]}>{sound.playing ? 'Dừng' : 'Phát'}</Text>
+              <Pressable style={({ pressed }) => [styles.playBtn, sound.playing && styles.playBtnPlaying, pressed && styles.pressed]} onPress={() => toggleAmbient(sound.id)} accessibilityRole="button" accessibilityLabel={sound.name} aria-pressed={sound.playing} aria-busy={loading}>
+                <Text style={[styles.playBtnText, sound.playing && {color: GMColors.onAccent}]}>{loading ? 'Hủy tải' : sound.playing ? 'Dừng' : 'Phát'}</Text>
               </Pressable>
               <View style={styles.volBtns}>
                 <Pressable style={({ pressed }) => [styles.volBtn, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Giảm âm lượng ${sound.name}`} onPress={() => dispatch({ type: 'SET_SOUND_VOLUME', id: sound.id, volume: sound.volume - 10 })}><Text style={styles.volBtnText}>−</Text></Pressable>
                 <Pressable style={({ pressed }) => [styles.volBtn, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Tăng âm lượng ${sound.name}`} onPress={() => dispatch({ type: 'SET_SOUND_VOLUME', id: sound.id, volume: sound.volume + 10 })}><Text style={styles.volBtnText}>+</Text></Pressable>
               </View>
             </View>
-          </View>
-        ))}
+          </View>;
+        })}
       </View>
     </View>
   );
@@ -56,6 +74,8 @@ export default function SoundsPanel() {
 const styles = StyleSheet.create({
   title: { fontSize: 26, fontWeight: '700', color: GMColors.text, marginBottom: 4 },
   subtitle: { fontSize: GMType.bodySmall, color: GMColors.textSecondary, marginBottom: GMSpacing.md },
+  mixStatus: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: GMSpacing.sm, marginBottom: GMSpacing.md, minHeight: 44 },
+  mixCount: { color: GMColors.text, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GMSpacing.md },
   card: { flexBasis: 220, flexGrow: 1, flexShrink: 1, minWidth: 0, backgroundColor: GMColors.surfaceSoft, borderRadius: GMRadii.card, borderWidth: 1, borderColor: GMColors.borderSoft, padding: GMSpacing.md },
   cardPlaying: { borderColor: GMColors.borderAccent, backgroundColor: 'rgba(213,199,161,0.10)' },

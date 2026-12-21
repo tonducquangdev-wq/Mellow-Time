@@ -7,7 +7,9 @@ import {
 } from '../src/context/mellowtime-persistence.ts';
 
 const task = { id: 't1', title: 'Việc của mình', completed: false, createdAt: 1 };
+const sampleSound = { id: 'sound-rain', name: 'Mưa', volume: 60, playing: false };
 const initial = {
+  sounds: [sampleSound],
   tasks: [task], activeTaskId: task.id, remainingMs: 1_500_000, phaseDurationMs: 1_500_000,
   endsAt: null, settings: {
     focusMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15,
@@ -56,6 +58,17 @@ test('timer ticks do not trigger storage writes', () => {
   assert.equal(workspaceChanged(initial, { ...initial, remainingMs: 10 }), false);
   assert.equal(workspaceChanged(initial, { ...initial, activeTaskId: null }), true);
   assert.equal(workspaceChanged(initial, { ...initial, tasks: [] }), true);
+});
+
+test('stores independent layer volumes without saving playback flags', () => {
+  const playing = { ...initial, sounds: [{ ...sampleSound, playing: true }] };
+  assert.equal(workspaceChanged(initial, playing), false);
+  const quieter = { ...playing, sounds: [{ ...sampleSound, volume: 30, playing: true }] };
+  assert.equal(workspaceChanged(playing, quieter), true);
+  const restored = restoreWorkspace(serializeWorkspace(quieter), initial);
+  assert.equal(restored.sounds[0].volume, 30);
+  assert.equal(restored.sounds[0].playing, false);
+  assert.equal(restoreWorkspace(saved({ soundVolumes: { 'sound-rain': 121 } }), initial).sounds[0].volume, 60);
 });
 
 test('serializes write order, coalesces pending edits and retries on the next edit after an error', async () => {

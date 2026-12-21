@@ -80,7 +80,8 @@ export type MellowTimeAction =
   | { type: 'TOGGLE_TASK'; id: string }
   | { type: 'DELETE_TASK'; id: string }
   | { type: 'SET_ACTIVE_TASK'; id: string | null }
-  | { type: 'SET_PLAYING_SOUND'; id: string | null }
+  | { type: 'SET_SOUND_PLAYING'; id: string; playing: boolean }
+  | { type: 'STOP_ALL_SOUNDS' }
   | { type: 'SET_SOUND_VOLUME'; id: string; volume: number }
   | { type: 'SET_SOUND_MASTER'; enabled: boolean }
   | { type: 'UPDATE_SETTINGS'; settings: Partial<TimerSettings>; now: number };

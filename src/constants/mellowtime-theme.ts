@@ -141,4 +141,10 @@ export const AMBIENT_SOUNDS: AmbientSound[] = [
     playing: false,
     volume: 35,
   },
+
+  { id: 'sound-stream', name: 'Suối róc rách', description: 'Dòng nước chảy qua đá nhỏ', icon: 'drop.fill', playing: false, volume: 45 },
+  { id: 'sound-wind', name: 'Gió nhẹ', description: 'Gió thổi đều qua tán lá', icon: 'wind', playing: false, volume: 35 },
+  { id: 'sound-thunder', name: 'Mưa giông xa', description: 'Mưa rào và tiếng sấm nhẹ xa xa', icon: 'cloud.bolt.rain.fill', playing: false, volume: 30 },
+  { id: 'sound-brown', name: 'Tiếng ồn nâu', description: 'Âm trầm đều, ít chói tai', icon: 'waveform.path', playing: false, volume: 30 },
+  { id: 'sound-night', name: 'Dế đêm', description: 'Tiếng dế nhỏ trong đêm yên', icon: 'moon.stars.fill', playing: false, volume: 35 },
 ];

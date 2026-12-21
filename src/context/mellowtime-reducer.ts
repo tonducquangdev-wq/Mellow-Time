@@ -173,20 +173,23 @@ export function mellowtimeReducer(
       return action.id === null || state.tasks.some((task) => task.id === action.id && !task.completed)
         ? { ...state, activeTaskId: action.id }
         : state;
-    case 'SET_PLAYING_SOUND': {
-      const current = state.sounds.find((sound) => sound.playing)?.id ?? null;
-      if (current === action.id) return state;
-      return {
-        ...state,
-        sounds: state.sounds.map((sound) => ({ ...sound, playing: sound.id === action.id })),
-      };
+    case 'SET_SOUND_PLAYING': {
+      const sound = state.sounds.find(({ id }) => id === action.id);
+      if (!sound || sound.playing === action.playing) return state;
+      return { ...state, sounds: state.sounds.map((item) =>
+        item.id === action.id ? { ...item, playing: action.playing } : item,
+      ) };
     }
+    case 'STOP_ALL_SOUNDS':
+      return state.sounds.some((sound) => sound.playing)
+        ? { ...state, sounds: state.sounds.map((sound) => sound.playing ? { ...sound, playing: false } : sound) }
+        : state;
     case 'SET_SOUND_VOLUME':
       return {
         ...state,
         sounds: state.sounds.map((sound) =>
           sound.id === action.id
-            ? { ...sound, volume: Math.max(0, Math.min(100, action.volume)) }
+            ? { ...sound, volume: Number.isFinite(action.volume) ? Math.max(0, Math.min(100, action.volume)) : sound.volume }
             : sound,
         ),
       };

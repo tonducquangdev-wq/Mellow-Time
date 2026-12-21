@@ -1,24 +1,28 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState, Platform } from 'react-native';
-import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { setAudioModeAsync } from 'expo-audio';
 
 import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { createCompletionAudio } from './completion-audio';
+import { calculateMixGains, type AmbientLayer } from './ambient-mix';
+import { createAmbientMixer } from './ambient-player';
 
 const sources: Record<string, number> = {
   'sound-rain': require('@/assets/audio/rain.mp3'),
   'sound-forest': require('@/assets/audio/forest.mp3'),
   'sound-ocean': require('@/assets/audio/ocean.mp3'),
   'sound-fireplace': require('@/assets/audio/fireplace.mp3'),
-};
-type Player = {
-  id: string;
-  player: ReturnType<typeof createAudioPlayer>;
-  listener: { remove(): void };
+  'sound-stream': require('@/assets/audio/stream.mp3'),
+  'sound-wind': require('@/assets/audio/wind.mp3'),
+  'sound-thunder': require('@/assets/audio/thunder.mp3'),
+  'sound-brown': require('@/assets/audio/brown.mp3'),
+  'sound-night': require('@/assets/audio/night.mp3'),
 };
 const AudioContext = createContext<{
-  ambientError: boolean;
+  ambientError: string | null;
+  pendingSounds: readonly string[];
   toggleAmbient(id: string): void;
+  stopAllAmbient(): void;
   prepareChime(): void;
   previewChime(): Promise<void>;
 } | null>(null);
@@ -30,30 +34,30 @@ export function MellowTimeAudioProvider({ children }: PropsWithChildren) {
   const completionSound = useMellowTimeSelector((state) => state.settings.completionSound);
   const seenPhases = useRef(phases);
   const [chime] = useState(createCompletionAudio);
-  const [ambientError, setAmbientError] = useState(false);
-  const active = useRef<Player | null>(null);
+  const [mixer] = useState(createAmbientMixer);
+  const [ambientError, setAmbientError] = useState<string | null>(null);
+  const [pendingSounds, setPendingSounds] = useState<readonly string[]>([]);
+  const active = useRef(new Map<string, AmbientLayer>());
+  const readyLayers = useRef(new Set<string>());
   const foreground = useRef(true);
 
-  const releaseAmbient = useCallback(() => {
-    const previous = active.current;
-    active.current = null;
-    previous?.listener.remove();
-    if (previous) {
-      try { previous.player.pause(); } catch { /* the player may already be interrupted */ }
-      try { previous.player.remove(); } catch { /* the player is already released */ }
-    }
+  const releaseAll = useCallback(() => {
+    for (const layer of active.current.values()) layer.stop();
+    active.current.clear();
+    readyLayers.current.clear();
   }, []);
 
-  const stopAmbient = useCallback(() => {
-    releaseAmbient();
-    dispatch({ type: 'SET_PLAYING_SOUND', id: null });
-  }, [dispatch, releaseAmbient]);
+  const stopAllAmbient = useCallback(() => {
+    releaseAll();
+    setPendingSounds([]);
+    dispatch({ type: 'STOP_ALL_SOUNDS' });
+  }, [dispatch, releaseAll]);
 
   useEffect(() => {
     let subscription: { remove(): void } | undefined;
     const onVisibility = () => {
       foreground.current = document.visibilityState !== 'hidden';
-      if (!foreground.current) stopAmbient();
+      if (!foreground.current) stopAllAmbient();
     };
     if (Platform.OS === 'web') {
       document.addEventListener('visibilitychange', onVisibility);
@@ -62,17 +66,18 @@ export function MellowTimeAudioProvider({ children }: PropsWithChildren) {
       foreground.current = !AppState.currentState || AppState.currentState === 'active';
       subscription = AppState.addEventListener('change', (status) => {
         foreground.current = status === 'active';
-        if (!foreground.current) stopAmbient();
+        if (!foreground.current) stopAllAmbient();
       });
       void setAudioModeAsync({ playsInSilentMode: false, shouldPlayInBackground: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
     }
     return () => {
       if (Platform.OS === 'web') document.removeEventListener('visibilitychange', onVisibility);
       subscription?.remove();
-      releaseAmbient();
+      releaseAll();
+      mixer.dispose();
       chime.dispose();
     };
-  }, [chime, releaseAmbient, stopAmbient]);
+  }, [chime, mixer, releaseAll, stopAllAmbient]);
 
   useEffect(() => {
     if (phases === seenPhases.current) return;
@@ -81,44 +86,57 @@ export function MellowTimeAudioProvider({ children }: PropsWithChildren) {
     if (completionSound && visible) void chime.play().catch(() => {});
   }, [chime, completionSound, phases]);
 
-  useEffect(() => {
-    const target = active.current;
-    const config = target && sounds.find(({ id }) => id === target.id);
-    if (target && config) target.player.volume = config.volume / 100;
+  const applyMix = useCallback(() => {
+    const gains = calculateMixGains(sounds.filter(({ id }) => readyLayers.current.has(id)));
+    for (const [id, layer] of active.current) layer.setGain(gains.get(id) ?? 0);
   }, [sounds]);
 
+  useEffect(() => { applyMix(); }, [applyMix, pendingSounds]);
+
   function toggleAmbient(id: string) {
-    setAmbientError(false);
-    const alreadyPlaying = active.current?.id === id;
-    stopAmbient();
-    if (alreadyPlaying) return;
+    setAmbientError(null);
+    const prior = active.current.get(id);
+    if (prior) {
+      active.current.delete(id);
+      readyLayers.current.delete(id);
+      prior.stop();
+      setPendingSounds((ids) => ids.filter((key) => key !== id));
+      dispatch({ type: 'SET_SOUND_PLAYING', id, playing: false });
+      applyMix();
+      return;
+    }
     const sound = sounds.find((item) => item.id === id);
     if (!sound || !Object.hasOwn(sources, id)) return;
     try {
-      const player = createAudioPlayer(sources[id]);
-      const listener = player.addListener('playbackStatusUpdate', (status) => {
-        if (active.current?.player !== player) return;
-        if (status.error || status.playbackState === 'failed') {
-          stopAmbient();
-          setAmbientError(true);
-        } else if (status.playing) {
-          dispatch({ type: 'SET_PLAYING_SOUND', id });
-        }
+      const layer = mixer.start(sources[id]);
+      active.current.set(id, layer);
+      setPendingSounds((ids) => [...ids, id]);
+      applyMix();
+      void layer.ready.then(() => {
+        if (active.current.get(id) !== layer) return;
+        readyLayers.current.add(id);
+        setPendingSounds((ids) => ids.filter((key) => key !== id));
+        dispatch({ type: 'SET_SOUND_PLAYING', id, playing: true });
+      }, () => {
+        if (active.current.get(id) !== layer) return;
+        active.current.delete(id);
+        readyLayers.current.delete(id);
+        layer.stop();
+        setPendingSounds((ids) => ids.filter((key) => key !== id));
+        dispatch({ type: 'SET_SOUND_PLAYING', id, playing: false });
+        setAmbientError(sound.name);
       });
-      active.current = { id, player, listener };
-      player.loop = true;
-      player.volume = sound.volume / 100;
-      player.play();
     } catch {
-      stopAmbient();
-      setAmbientError(true);
+      setAmbientError(sound.name);
     }
   }
 
   return (
     <AudioContext.Provider value={{
       ambientError,
+      pendingSounds,
       toggleAmbient,
+      stopAllAmbient,
       prepareChime: () => { if (completionSound) void chime.prepare().catch(() => {}); },
       previewChime: () => chime.play(),
     }}>
