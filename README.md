@@ -1,29 +1,41 @@
-# Welcome to your Expo app 👋
+# Mellow Time
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Không gian tập trung: đồng hồ Pomodoro, âm nền nhiều lớp và danh sách công việc trong cùng một màn hình. [Mở bản web miễn phí](https://mellow-time.vercel.app/).
 
-## Get started
+## Features
 
-1. Install dependencies
+- Pomodoro có phiên tập trung, nghỉ ngắn và nghỉ dài; tùy chỉnh thời lượng và chuông.
+- Trộn 9 âm nền cùng lúc, chỉnh và lưu âm lượng riêng từng lớp.
+- Danh sách công việc, chọn nhiệm vụ cho phiên tập trung và thống kê 7 ngày.
+- Cài như app từ trình duyệt, dùng các chức năng chính ngoại tuyến sau lần mở đầu có mạng.
+- Sao lưu JSON cục bộ để chuyển công việc, cài đặt và lịch sử sang trình duyệt hoặc URL khác.
+- Rio trên web hỗ trợ chat chữ và giọng nói khi có mạng.
 
-   ```bash
-   npm install
-   ```
+## Screenshots
 
-2. Start the app
+![Mellow Time trên máy tính: đồng hồ Pomodoro và bảng âm nền](docs/screenshots/pomodoro.jpg)
 
-   ```bash
-   npx expo start
-   ```
+| Trộn âm nền trên điện thoại | Danh sách công việc trên điện thoại |
+| --- | --- |
+| ![Mellow Time đang phát hai lớp âm nền trên điện thoại](docs/screenshots/am-nen.png) | ![Danh sách công việc mẫu trong Mellow Time trên điện thoại](docs/screenshots/cong-viec.png) |
 
-In the output, you'll find options to open the app in a
+## Video demo
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+[▶ Xem video demo Mellow Time (MP4, 22 giây)](https://mellow-time.vercel.app/demo/mellow-time.mp4)
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+[![Ảnh bìa video demo Mellow Time](public/demo/poster.jpg)](https://mellow-time.vercel.app/demo/mellow-time.mp4)
+
+## Chạy cục bộ
+
+```bash
+npm ci
+npm run web
+# npm test       # kiểm tra logic và dữ liệu
+# npm run lint   # kiểm tra mã
+# npm run build:web
+```
+
+Bản web tĩnh nằm trong `dist`; dùng HTTPS trên môi trường thật cho PWA và micro. iOS/Android dùng Expo SDK 58, có thể chạy từ Expo CLI. Xem [tài liệu Expo](https://docs.expo.dev/) để thiết lập trình giả lập hoặc development build.
 
 ## Rio AI trên MellowTime Web
 
@@ -51,36 +63,6 @@ npx expo export --platform web
 
 Để nghiệm thu giọng nói trên thiết bị, mở website bằng HTTPS, chạm mặt Rio, cấp quyền micro và nói một câu. Sau khi Rio đọc xong, nói tiếp để kiểm tra vòng lặp rồi chạm một lần nữa để dừng. Thử kéo robot và tải lại trang, sau đó từ chối quyền micro để kiểm tra chat dự phòng. Trên iPhone, kiểm tra cả chiều dọc và ngang với thanh Home.
 
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-
 ## Lưu công việc và cài đặt
 
 Công việc, việc đang chọn và cài đặt Pomodoro được lưu tự động trên thiết bị. Web lưu theo trình duyệt và địa chỉ website; app iOS/Android lưu cục bộ. Không có đồng bộ giữa thiết bị. Khi mở lại, đồng hồ bắt đầu ở thời lượng tập trung đã lưu, không tiếp tục phiên cũ. Dữ liệu không gửi cho Rio. Xóa dữ liệu website hoặc gỡ ứng dụng có thể xóa bản lưu.
@@ -105,3 +87,7 @@ Logo gốc là `public/icons/mellow.svg`; chạy `bash scripts/export-brand-icon
 ## Chuyển dữ liệu sang địa chỉ web mới
 
 Ở địa chỉ cũ, mở **Cài đặt → Sao lưu dữ liệu → Tải bản sao lưu**. Ở địa chỉ mới, mở cùng mục, chọn tệp JSON, xem số công việc và số ngày có lịch sử rồi xác nhận **Thay dữ liệu và tải lại**. Tệp chứa dữ liệu cá nhân; không gửi lên máy chủ. Thao tác thay dữ liệu đích, không gộp, nên tải bản sao lưu của địa chỉ đích trước nếu có dữ liệu cần giữ. Các cửa sổ đang mở ở địa chỉ đích nên tải lại sau khi nhập.
+
+## Analytics và quyền riêng tư
+
+Bản web chính dùng [Vercel Web Analytics trên Hobby](https://vercel.com/docs/analytics/limits-and-pricing) để đếm lượt mở trang chính. App gửi tối đa một lượt xem mỗi lần tải trang, bỏ query và fragment, không ghi sự kiện thao tác hoặc nội dung công việc, đồng hồ hay chat Rio. Không bật analytics ở localhost, preview hoặc bản native. [Chính sách riêng tư của Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy).

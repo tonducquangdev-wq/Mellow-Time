@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
+import MellowPageview from '@/analytics/pageview';
 import RioAssistant from '@/components/rio-assistant';
 import { GMColors } from '@/constants/mellowtime-theme';
 import RegisterPwa from '@/pwa/register-pwa';
@@ -18,6 +19,7 @@ export default function RootLayout() {
       </Stack>
       <RioAssistant />
       <RegisterPwa />
+      <MellowPageview />
     </ThemeProvider>
   );
 }
