@@ -1,26 +1,45 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 
+const viewportBackground = '#172c29';
+
+// Expo Router uses zero safe-area context in its web root. Let WebKit
+// apply device insets directly, overriding React Native Web's padding reset.
+const viewportCss = `
+[data-mellow-viewport] {
+  padding-top: env(safe-area-inset-top, 0px) !important;
+  padding-left: env(safe-area-inset-left, 0px) !important;
+  padding-right: env(safe-area-inset-right, 0px) !important;
+}
+[data-mellow-viewport="desktop"] {
+  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+}
+[data-mellow-tab-bar="flush"] {
+  padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+}
+`;
 const baseUrl = (process.env.EXPO_BASE_URL ?? '').replace(/\/$/, '');
 
 export default function RootHtml({ children }: PropsWithChildren) {
   const { htmlAttributes, bodyAttributes, headNodes, bodyNodes } = useServerDocumentContext();
   return (
-    <html {...htmlAttributes} lang="vi">
+    <html {...htmlAttributes} lang="vi" style={{ ...htmlAttributes?.style, backgroundColor: viewportBackground, colorScheme: 'dark' }}>
       <head>
         <meta charSet="utf-8" />
         <title>Mellow Time</title>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#182e28" />
+        <meta name="theme-color" content={viewportBackground} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Mellow Time" />
         <link rel="manifest" href={`${baseUrl}/manifest.webmanifest`} />
         <link rel="apple-touch-icon" href={`${baseUrl}/icons/mellow-apple-180.png`} />
         <link rel="icon" type="image/svg+xml" href={`${baseUrl}/icons/mellow.svg`} />
         <ScrollViewStyleReset />
+        <style>{viewportCss}</style>
         {headNodes}
       </head>
-      <body {...bodyAttributes}>{children}{bodyNodes}</body>
+      <body {...bodyAttributes} style={{ ...bodyAttributes?.style, backgroundColor: viewportBackground }}>{children}{bodyNodes}</body>
     </html>
   );
 }

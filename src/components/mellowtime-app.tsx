@@ -13,6 +13,8 @@ import { MellowTimeProvider, useMellowTimeDispatch, useMellowTimeSelector } from
 import { useHasMounted } from '@/hooks/use-has-mounted';
 import { getPanelLayoutProps } from '@/types/layout';
 
+const ViewportShell = Platform.OS === 'web' ? View : SafeAreaView;
+
 const backgroundImage = Platform.OS === 'web' ? require('@/assets/images/background.png') : null;
 
 export default function MellowTimeApp() {
@@ -55,9 +57,11 @@ function Layout() {
     ? Dimensions.get('screen').height
     : Platform.OS === 'web' && !mounted ? 800 : height;
   const { isMobileLandscape, isDesktop } = getPanelLayoutProps(layoutWidth, layoutHeight);
+  const flushWebNav = Platform.OS === 'web' && !isDesktop;
+  const webViewport = Platform.OS === 'web' ? { dataSet: { mellowViewport: isDesktop ? 'desktop' : 'mobile' } } : {};
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <ViewportShell {...webViewport} style={styles.safe}>
       <StatusBar style="light" />
       {isDesktop && (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -79,10 +83,11 @@ function Layout() {
         {isDesktop ? (
           <DesktopWorkspace layoutWidth={layoutWidth} />
         ) : (
-          <MobileWorkspace width={availableWidth} landscape={isMobileLandscape} />
+          <MobileWorkspace width={availableWidth} landscape={isMobileLandscape}
+            flushWebNav={flushWebNav} />
         )}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </ViewportShell>
   );
 }
 

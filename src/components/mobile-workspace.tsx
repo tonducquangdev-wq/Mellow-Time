@@ -25,7 +25,11 @@ function showTab(tab: WorkspaceTab) {
   router.setParams({ tab });
 }
 
-export default function MobileWorkspace({ width, landscape }: { width: number; landscape: boolean }) {
+export default function MobileWorkspace({ width, landscape, flushWebNav }: {
+  width: number;
+  landscape: boolean;
+  flushWebNav?: boolean;
+}) {
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const active = tabs.find(({ id }) => id === tab)?.id ?? 'focus';
 
@@ -50,7 +54,15 @@ export default function MobileWorkspace({ width, landscape }: { width: number; l
           <ModulePanel key={active} active={active} />
         )}
       </View>
-      <View style={styles.nav} accessibilityRole="tablist">
+      <View
+        style={[
+          styles.nav,
+          // The bar paints behind the home indicator; the buttons stay above it.
+          flushWebNav && styles.flushWebNav,
+        ]}
+        {...(flushWebNav ? { dataSet: { mellowTabBar: 'flush' } } : {})}
+        accessibilityRole="tablist"
+      >
         {tabs.map(({ id, label, icon }) => {
           const selected = id === active;
           const tint = selected ? GMColors.accent : GMColors.textSecondary;
@@ -112,6 +124,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', paddingHorizontal: 10, paddingTop: 6, paddingBottom: 4,
     backgroundColor: '#182E28', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: GMColors.border,
   },
+  flushWebNav: { backgroundColor: GMColors.background, borderTopWidth: 0 },
   navItem: { flex: 1, minWidth: 0, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 3 },
   navIcon: { minWidth: 42, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   navIconSelected: { backgroundColor: '#35483A' },
