@@ -19,15 +19,39 @@ function terrain(x: number, z: number) {
   return flat * (.27 * Math.sin(x * .28 + z * .16) + .22 * Math.sin(z * .46 - x * .14)) + bank * .36;
 }
 
+function earthTexture() {
+  const size = 128;
+  const bytes = new Uint8Array(size * size * 4);
+  const rng = random(62);
+  const waves = Array.from({ length: 14 }, (_, i) => ({
+    x: Math.floor(rng() * (i + 3)), z: Math.max(1, Math.floor(rng() * (i + 3))),
+    phase: rng() * TAU, amp: i < 5 ? 6 : 3.3,
+  }));
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const broad = waves.reduce((v, w) => v + w.amp * Math.sin((x * w.x + y * w.z) / size * TAU + w.phase), 0);
+    const grain = Math.min(255, Math.max(124, Math.round(218 + broad + (rng() - .5) * 25)));
+    const i = (y * size + x) * 4;
+    bytes.set([grain, grain, grain, 255], i);
+  }
+  const texture = new THREE.DataTexture(bytes, size, size);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(19, 18);
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 function surface() {
   const mesh = new THREE.PlaneGeometry(126, 120, 84, 80);
   mesh.rotateX(-Math.PI / 2);
   mesh.translate(0, 0, -31);
   const pos = mesh.getAttribute('position');
   const colors = new Float32Array(pos.count * 3);
-  const earth = new THREE.Color('#494137');
+  const earth = new THREE.Color('#564938');
   const dirt = new THREE.Color('#514a42');
-  const moss = new THREE.Color('#283833');
+  const moss = new THREE.Color('#3c512f');
   const shade = new THREE.Color('#1b2728');
   const color = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
@@ -45,8 +69,9 @@ function surface() {
   }
   mesh.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   mesh.computeVertexNormals();
+  const texture = earthTexture();
   const floor = new THREE.Mesh(mesh, new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: .99, metalness: 0,
+    vertexColors: true, roughness: .99, metalness: 0, map: texture, bumpMap: texture, bumpScale: .06,
   }));
   floor.name = 'Moss and winding clearing';
   return floor;
@@ -89,9 +114,9 @@ function woodland(seed: number) {
   group.name = 'Evergreen woodland';
   const trunks: Model[] = [];
   const branches: Model[] = [];
-  const pines = ['#1b3839', '#1e3d3a', '#264339', '#22403b', '#324b3f', '#233b3d'];
+  const pines = ['#223d39', '#274636', '#2a4c35', '#244634', '#3a5538', '#253c39'];
   const ring: [number, number, number][] = [
-    [-12, 5.4, 9.2], [-10, .7, 9.6], [-12.6, -5, 11.2], [-7.2, -6.9, 7.9],
+    [-12, 5.4, 9.2], [-8.5, .7, 9.6], [-12.6, -5, 11.2], [-7.2, -6.9, 7.9],
     [-5.9, -10.6, 10.1], [2.7, -10.2, 8.1], [9.7, -7.7, 10.5], [12.4, -2.7, 9.1],
     [18.3, 8.2, 12.2],
   ];
@@ -156,8 +181,8 @@ function floorDetails(seed: number, stones: THREE.BufferGeometry) {
   const grass: Model[] = [];
   const stoneColor = new THREE.Color('#50545b');
   const mossColor = new THREE.Color('#4f5a4d');
-  const bladeDark = new THREE.Color('#253934');
-  const bladeLight = new THREE.Color('#4b5542');
+  const bladeDark = new THREE.Color('#294633');
+  const bladeLight = new THREE.Color('#617146');
   for (let i = 0; i < 310; i++) {
     const x = (rng() - .5) * 56;
     const z = 11 - rng() * 56;
@@ -173,7 +198,7 @@ function floorDetails(seed: number, stones: THREE.BufferGeometry) {
         color: stoneColor.clone().lerp(mossColor, rng() * .77).multiplyScalar(.53 + rng() * .33),
       });
     } else {
-      const s = .11 + rng() ** 1.4 * .38;
+      const s = .18 + rng() ** 1.4 * .49;
       grass.push({
         position: new THREE.Vector3(x, y, z),
         scale: new THREE.Vector3(s, s * (.69 + rng() * .85), s), angle: rng() * TAU,
@@ -285,6 +310,160 @@ function flame() {
     `,
   });
   return { geometry, material };
+}
+
+function cloth(panels: number[], color: string, glow = '#000000', light = 0) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(panels, 3));
+  geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+    color, emissive: glow, emissiveIntensity: light, side: THREE.DoubleSide, roughness: .98,
+  }));
+}
+
+function campKit(stones: THREE.BufferGeometry) {
+  const kit = new THREE.Group();
+  kit.name = 'Lantern, pitched canvas, and camp supplies';
+  const beam = new THREE.CylinderGeometry(.042, .047, 1, 7);
+  const fiber = new THREE.MeshStandardMaterial({ color: '#b6a481', roughness: 1 });
+  const peg = new THREE.MeshStandardMaterial({ color: '#63503a', roughness: .94 });
+  const rod = (a: number[], b: number[], material: THREE.Material, scale = 1) => {
+    const p = new THREE.Vector3(...a), q = new THREE.Vector3(...b);
+    const mesh = new THREE.Mesh(beam, material);
+    mesh.position.copy(p).add(q).multiplyScalar(.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.sub(p).normalize());
+    mesh.scale.set(scale, new THREE.Vector3(...a).distanceTo(new THREE.Vector3(...b)), scale);
+    return mesh;
+  };
+
+  const tent = new THREE.Group();
+  tent.position.set(3.18, terrain(3.18, -3.28), -3.28);
+  tent.scale.setScalar(.85);
+  tent.rotation.y = .26;
+  const ridge = 2.53, front = 1.49, back = -1.42, base = 1.69;
+  const peak = [0, ridge, front], rearPeak = [0, ridge - .15, back];
+  const fl = [-base, .04, front - .12], fr = [base, .04, front - .12];
+  const bl = [-base * .90, .04, back], br = [base * .90, .04, back];
+  function roof(side: number, near: number[], far: number[], color: string) {
+    const scope = [peak, rearPeak, near, far];
+    const scoops = [
+      [side * .84, 1.15, front - .08],
+      [side * .88, 1.06, back + .04],
+      [side * .87, 1.21, .14],
+    ];
+    const [a,b,c,d] = scope, [m,n,o] = scoops;
+    return cloth([...a,...b,...o, ...a,...o,...m, ...b,...n,...o,
+      ...m,...o,...c, ...o,...d,...c, ...o,...n,...d], color, '#502912', .15);
+  }
+  tent.add(roof(-1,fl,bl,'#b89665'), roof(1,fr,br,'#aa8457'),
+    cloth([...rearPeak,...bl,...br], '#a77a49', '#b55618', .30));
+  const sillLeft = [-.67, .12, front - .02], sillRight = [.67, .12, front - .02];
+  const doorway = [0, 1.94, front + .015];
+  tent.add(
+    cloth([...peak,...fl,...sillLeft, ...peak,...sillLeft,...doorway], '#ba9260', '#aa5622', .36),
+    cloth([...peak,...doorway,...sillRight, ...peak,...sillRight,...fr], '#c39a6c', '#bc652b', .34),
+    cloth([...doorway,...sillLeft,...sillRight], '#5b2e16', '#d37734', .27),
+    cloth([...doorway,...[-.47,.13,front+.005],...[.40,.13,front+.005]], '#85421e', '#f4933d', .36),
+    cloth([
+      ...[-1.33,.075,front-.12],...[1.33,.075,front-.12],...[1.33,.075,back],
+      ...[-1.33,.075,front-.12],...[1.33,.075,back],...[-1.33,.075,back],
+    ], '#806044', '#391b0d', .11),
+  );
+  const frontHem = [peak, fl, fr];
+  tent.add(rod(frontHem[0],frontHem[1],fiber,.53), rod(frontHem[0],frontHem[2],fiber,.53),
+    rod(peak,rearPeak,fiber,.38), rod(doorway,sillLeft,fiber,.52), rod(doorway,sillRight,fiber,.52),
+    rod([0,.015,front+.015],[0,1.92,front+.015],peg,.50),
+    rod([0,.08,front-.17],[0,.08,back],peg,.47),
+    rod([-.88,1.2,front-.11],[-2.38,.035,front+.42],fiber,.16),
+    rod([.88,1.2,front-.11],[2.37,.035,front+.41],fiber,.16),
+    rod([-2.38,.00,front+.42],[-2.36,.16,front+.40],peg,.65),
+    rod([2.37,.00,front+.41],[2.35,.16,front+.39],peg,.65),
+  );
+  kit.add(tent);
+
+  const lantern = new THREE.Group();
+  lantern.position.set(3.06, terrain(3.06, -2.8) + .06, -2.8);
+  const brass = new THREE.MeshStandardMaterial({ color: '#774c2f', metalness: .23, roughness: .58 });
+  const amber = new THREE.MeshStandardMaterial({
+    color: '#ffaa59', emissive: '#ff8625', emissiveIntensity: 1.25, roughness: .55,
+  });
+  const part = (geometry: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(geometry, mat);
+    mesh.position.set(x,y,z);
+    return mesh;
+  };
+  lantern.add(part(new THREE.CylinderGeometry(.205,.23,.106,11),brass,0,.05,0),
+    part(new THREE.CylinderGeometry(.151,.17,.273,10),amber,0,.24,0),
+    part(new THREE.ConeGeometry(.226,.158,11),brass,0,.445,0),
+    part(new THREE.TorusGeometry(.11,.017,6,13,Math.PI),brass,0,.493,0));
+  for (let i = 0; i < 4; i++) {
+    const a = i / 4 * TAU + Math.PI / 4, x = Math.cos(a) * .168, z = Math.sin(a) * .168;
+    lantern.add(rod([x,.09,z],[x*.92,.38,z*.92],brass,.42));
+  }
+  const lanternLight = new THREE.PointLight('#ff9d4f', 5.8, 4.4, 2);
+  lanternLight.position.set(0, .38, .10);
+  lantern.add(lanternLight);
+  kit.add(lantern);
+
+  const stump = new THREE.Group();
+  stump.position.set(-2.13, terrain(-2.13,.57), .57);
+  stump.rotation.z = -.07;
+  const bark = new THREE.MeshStandardMaterial({ color: '#654333', roughness: .98 });
+  const wood = new THREE.MeshStandardMaterial({ color: '#97734f', roughness: .93 });
+  stump.add(part(new THREE.CylinderGeometry(.39,.53,.56,12),[bark,wood,bark],0,.30,0));
+  for (const [r,y] of [[.11,.591],[.204,.593],[.30,.594]]) {
+    const ring = part(new THREE.TorusGeometry(r,.009,5,17),bark,.02,y,-.018);
+    ring.rotation.x = -Math.PI / 2;
+    ring.scale.y = .82;
+    stump.add(ring);
+  }
+  for(let i=0;i<8;i++){
+    const a = i/8*TAU;
+    stump.add(rod([Math.cos(a)*.54,.03,Math.sin(a)*.54],[Math.cos(a)*.38,.51,Math.sin(a)*.38],bark,.92));
+  }
+  kit.add(stump);
+
+  const mug = new THREE.Group();
+  mug.position.set(1.44, terrain(1.44,2.10), 2.10);
+  mug.rotation.y = -.29;
+  const clay = new THREE.MeshStandardMaterial({ color: '#9b8269', roughness: .70 });
+  const drink = new THREE.MeshStandardMaterial({ color: '#2f2017', roughness: .64 });
+  mug.add(part(new THREE.LatheGeometry([[0,.005],[.104,.005],[.132,.04],[.15,.235],
+    [.143,.25],[.124,.245],[.113,.055],[0,.055]].map(([r,y])=>new THREE.Vector2(r,y)),17),clay,0,0,0),
+    part(new THREE.CylinderGeometry(.114,.11,.009,14),drink,0,.21,0),
+    part(new THREE.TorusGeometry(.067,.018,7,12),clay,.156,.139,0));
+  kit.add(mug);
+
+  const seeded = random(671);
+  const shrub: Model[] = [], stems: Model[] = [], caps: Model[] = [];
+  for (const [x,z,spread] of [[-4.1,1.7,.97],[-5.2,-2.2,1.2],[-3.1,-4.7,.72],
+    [3.7,3.0,.61],[5.6,2.8,.91],[6.8,-1.4,1.1],[7.4,-3.75,1.22],[1.8,-4.7,.54],[-7.0,-4.2,1.3]]) {
+    for(let n=0;n<8;n++){
+      const a=seeded()*TAU, step=seeded()*spread;
+      const px=x+Math.cos(a)*step,pz=z+Math.sin(a)*step;
+      const size=(.18+seeded()*.27)*spread;
+      shrub.push({
+        position:new THREE.Vector3(px,terrain(px,pz)+size*.48,pz),
+        scale:new THREE.Vector3(size*1.2,size*.82,size),angle:a,
+        color:new THREE.Color('#2c5033').lerp(new THREE.Color('#749047'),seeded()*.78),
+      });
+    }
+  }
+  for (const [x,z] of [[-1.62,1.27],[-2.48,.27],[.47,1.97],[3.66,1.45],[5.93,-1.5],[-3.71,-1.37]]) {
+    for (let i=0;i<3;i++) {
+      const a=seeded()*TAU,r=seeded()*.27;
+      const px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
+      const height=.081+seeded()*.15,y=terrain(px,pz);
+      stems.push({position:new THREE.Vector3(px,y+height*.40,pz),scale:new THREE.Vector3(.026,height*.83,.026),angle:a,color:new THREE.Color('#d0b08a')});
+      caps.push({position:new THREE.Vector3(px,y+height*.82,pz),scale:new THREE.Vector3(height*.47,height*.34,height*.44),angle:a,
+        color:new THREE.Color('#bd7147').lerp(new THREE.Color('#e0a06b'),seeded()*.75)});
+    }
+  }
+  const mat = new THREE.MeshStandardMaterial({ roughness: .93 });
+  kit.add(instances(stones,mat,shrub),
+    instances(new THREE.CylinderGeometry(.83,1,1,7),mat,stems),
+    instances(new THREE.SphereGeometry(1,8,5,0,TAU,0,Math.PI*.57),mat,caps));
+  return kit;
 }
 
 function campfire(stones: THREE.BufferGeometry) {
@@ -410,6 +589,6 @@ export function createCampEnvironment() {
   const stones = stoneGeometry();
   const fire = campfire(stones);
   world.name = 'Quiet woodland campsite';
-  world.add(surface(), woodland(4417), floorDetails(9207, stones), fire.group);
+  world.add(surface(), woodland(4417), floorDetails(9207, stones), campKit(stones), fire.group);
   return { group: world, update: fire.update };
 }

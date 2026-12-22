@@ -19,6 +19,17 @@ const viewportCss = `
 [data-mellow-focus="active"] [data-mellow-focus-controls="true"] {
   padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important;
 }
+[data-mellow-layout^="deep-"] {
+  backdrop-filter: blur(16px);
+  box-shadow: 0 24px 70px rgba(1,10,14,.55), inset 0 1px rgba(234,244,255,.09);
+}
+[data-mellow-camp-clock="true"] {
+  text-shadow: 0 0 20px rgba(249,195,106,.36), 0 1px 5px rgba(0,0,0,.68);
+}
+[data-mellow-camp-action="true"] {
+  background-image: linear-gradient(180deg,#ffe3af,#f7c178);
+  box-shadow: 0 0 0 3px rgba(250,206,130,.19), 0 0 18px rgba(248,163,69,.41), inset 0 1px rgba(255,255,255,.54);
+}
 [data-mellow-tab-bar="flush"] {
   padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)) !important;
 }

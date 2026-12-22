@@ -11,7 +11,7 @@ function addSky(scene: THREE.Scene) {
     new THREE.SphereGeometry(0.81, 24, 16),
     new THREE.MeshBasicMaterial({ color: 0xffdf9d, fog: false }),
   );
-  moon.position.set(-7, 7, -30);
+  moon.position.set(-6, 7.7, -32);
   const glowCanvas = document.createElement('canvas');
   glowCanvas.width = glowCanvas.height = 64;
   const glowCtx = glowCanvas.getContext('2d');
@@ -99,7 +99,7 @@ export default function CampfireScene({ composition = 'center' }: { composition?
     }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1;
+    renderer.toneMappingExposure = 1.14;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -109,17 +109,19 @@ export default function CampfireScene({ composition = 'center' }: { composition?
     canvas.style.height = '100%';
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x152e32, 0.039);
+    scene.fog = new THREE.FogExp2(0x203b46, 0.036);
     const camera = new THREE.PerspectiveCamera(37, 1, 0.2, 100);
-    const moon = new THREE.DirectionalLight(0xa4cde3, 1.12);
-    moon.position.set(-10, 14, 5);
+    const moon = new THREE.DirectionalLight(0xb4d8f7, 1.72);
+    moon.position.set(9, 17, -11);
     moon.castShadow = true;
     moon.shadow.mapSize.set(512, 512);
     moon.shadow.camera.left = moon.shadow.camera.bottom = -11;
     moon.shadow.camera.right = moon.shadow.camera.top = 11;
     moon.shadow.normalBias = 0.04;
     moon.shadow.bias = -0.00015;
-    scene.add(moon, new THREE.HemisphereLight(0xa1bfcc, 0x394130, 1.22));
+    const bounce = new THREE.DirectionalLight(0xa6c2b0, 0.28);
+    bounce.position.set(-6, 4, 11);
+    scene.add(moon, bounce, new THREE.HemisphereLight(0x93bcda, 0x605440, 1.34));
     let environment: ReturnType<typeof createCampEnvironment>;
     let people: ReturnType<typeof createCampCharacters>;
     try {
@@ -165,6 +167,7 @@ export default function CampfireScene({ composition = 'center' }: { composition?
       height = mount.clientHeight;
       if (!width || !height) return;
       const stacked = layout.current === 'stacked';
+      camera.fov = stacked ? 43 : 37;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(2_150_000 / (width * height)));
       renderer.setPixelRatio(dpr);
       renderer.setSize(width, height, false);
@@ -232,13 +235,13 @@ export default function CampfireScene({ composition = 'center' }: { composition?
 
   if (failed) return <CampfireArt composition={composition} />;
   return (
-    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: 'linear-gradient(180deg,#081c29 0%,#1a3236 58%,#152826 100%)' }}>
+    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: 'radial-gradient(ellipse at 76% 16%,#2e4f69 0%,#112c45 30%,#0a202f 61%,#12282a 100%)' }}>
       <div ref={host} data-mellow-forest="3d" role="img"
         aria-label="Rừng đêm 3D, với lửa trại, một bạn đang nướng kẹo và chú chó ngủ cạnh bên."
         style={{ position: 'absolute', inset: 0 }} />
       <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: composition === 'stacked'
-        ? 'linear-gradient(180deg,#071719db 0%,#0a1a1fc0 18%,#08171938 40%,transparent 62%)'
-        : 'linear-gradient(90deg,#071719e5 0%,#081a1baa 29%,#091c2125 48%,transparent 63%)' }} />
+        ? 'linear-gradient(180deg,#06141bc9 0%,#08172085 18%,#08171923 38%,transparent 60%)'
+        : 'linear-gradient(90deg,#06141c85 0%,#081a2178 26%,#091c2125 43%,transparent 58%)' }} />
     </div>
   );
 }

@@ -52,13 +52,15 @@ export function createCampCharacters() {
   group.add(camper);
 
   const bark = mat('#594135'), wood = mat('#ac8054'), ring = mat('#7e5b3e');
-  const sweater = mat('#66817b'), sleeve = mat('#718c82'), hem = mat('#526f69');
-  const jeans = mat('#506571'), jeansShade = mat('#475d66');
-  const boot = mat('#534139'), sole = mat('#342d29');
+  const sweater = mat('#ad7750'), sleeve = mat('#bb865b'), hem = mat('#8c5c42');
+  const stitch = mat('#966443'), piping = mat('#d9a575');
+  const jeans = mat('#506c86'), jeansShade = mat('#3c536c');
+  const boot = mat('#ba8b61'), sole = mat('#504032'), lace = mat('#dcc39a');
   const scarf = mat('#bd6653'), scarfRib = mat('#d38868');
-  const skin = mat('#edb083'), cheek = mat('#d98d70');
+  const skin = mat('#efbc94'), cheek = mat('#dea087');
   const hair = mat('#694538'), eye = mat('#312523', .48);
-  const cap = mat('#bf8d57'), capBand = mat('#a37345'), capKnit = mat('#c79863');
+  const glasses = mat('#624636', .52);
+  const cap = mat('#c69f70'), capBand = mat('#ae865e'), capKnit = mat('#d5b487');
   const twig = mat('#af8550'), sugar = mat('#fff0cd', .67), browned = mat('#b76d3f');
 
   const seat = shape(camper, new THREE.CylinderGeometry(.32, .39, .45, 18), [bark, wood, bark], [.09, .225, -.02]);
@@ -82,14 +84,29 @@ export function createCampCharacters() {
     segment(camper,near ? jeans : jeansShade,[x,.35,z+.059],[x+.011,.155,z+.087],.092);
     oval(camper,boot,[x-.09,.094,z+.095],[.207,.098,.116],-.085);
     oval(camper,sole,[x-.101,.046,z+.096],[.208,.04,.117]);
+    oval(camper,boot,[x+.005,.152,z+.092],[.113,.115,.112],-.08);
+    if (near) {
+      for (let j=0;j<3;j++) {
+        const lx=x-.149+j*.038, ly=.181+j*.006;
+        curve(camper,lace,[[lx-.011,ly-.018,z+.025],[lx,ly,z+.086],[lx+.011,ly-.013,z+.151]],.009);
+      }
+      curve(camper,sole,[[x-.272,.088,z+.111],[x-.21,.105,z+.181],[x-.115,.106,z+.21]],.007);
+    }
   }
 
   const upper = new THREE.Group();
+  upper.rotation.y = .11;
   camper.add(upper);
   oval(upper,hem,[.015,.64,0],[.305,.20,.259],.12);
   oval(upper,sweater,[-.061,.887,0],[.315,.352,.274],.19);
   oval(upper,sweater,[-.137,1.083,0],[.284,.171,.29],.16);
   oval(upper,sleeve,[-.259,.92,.224],[.103,.166,.045],.26);
+  // Quilting on the jacket's near-facing panel; thin ribs rather than ridges.
+  curve(upper,stitch,[[-.263,.807,.216],[-.07,.795,.264],[.104,.803,.232],[.188,.829,.169]],.008);
+  curve(upper,stitch,[[-.293,.928,.196],[-.073,.919,.273],[.106,.937,.222],[.175,.962,.165]],.008);
+  curve(upper,stitch,[[-.286,1.035,.185],[-.133,1.056,.276],[.021,1.062,.235]],.007);
+  curve(upper,piping,[[-.28,.722,.136],[-.316,.851,.183],[-.349,.977,.142]],.01);
+  oval(upper,piping,[-.286,.814,.23],[.032,.048,.012],.29);
 
   oval(upper,skin,[-.172,1.213,.005],[.152,.155,.148]);
   const scarfLoop = shape(upper, new THREE.TorusGeometry(.16,.059,9,24), scarf,[-.172,1.225,.001]);
@@ -100,34 +117,51 @@ export function createCampCharacters() {
     segment(upper, scarfRib,[-.357+i*.021,.945,.169],[-.363+i*.021,.92,.171],.006);
   }
 
-  oval(upper,hair,[-.146,1.47,0],[.26,.264,.246]);
-  oval(upper,skin,[-.222,1.457,.016],[.241,.253,.222],.12);
+  // Rotate only the head and its accessories around the neck so the warm
+  // light still hits a visible three-quarter expression without moving the skewer.
+  const facePivot = new THREE.Group();
+  facePivot.position.set(-.18,1.43,.015);
+  facePivot.rotation.y = .61;
+  upper.add(facePivot);
+  const face = new THREE.Group();
+  face.position.set(.18,-1.43,-.015);
+  facePivot.add(face);
+
+  oval(face,hair,[-.146,1.47,0],[.26,.264,.246]);
+  oval(face,skin,[-.222,1.457,.016],[.241,.253,.222],.12);
   // The full near ear, round nose and front-facing eye remain legible from the room camera.
-  oval(upper,skin,[-.162,1.438,.228],[.071,.086,.047],.12);
-  oval(upper,cheek,[-.167,1.439,.266],[.031,.047,.014],.12);
-  oval(upper,skin,[-.461,1.441,.042],[.068,.053,.051],.1);
-  oval(upper,cheek,[-.378,1.416,.179],[.046,.032,.016],.3);
-  oval(upper,eye,[-.391,1.488,.155],[.018,.023,.017],.15);
-  oval(upper,eye,[-.421,1.488,-.109],[.016,.021,.013],.15);
-  curve(upper,hair,[[-.390,1.382,.136],[-.382,1.375,.153],[-.371,1.382,.171]],.006);
-  oval(upper,hair,[-.381,1.586,.088],[.083,.057,.102],.3);
+  oval(face,skin,[-.162,1.438,.228],[.071,.086,.047],.12);
+  oval(face,cheek,[-.167,1.439,.266],[.031,.047,.014],.12);
+  oval(face,skin,[-.461,1.441,.042],[.068,.053,.051],.1);
+  oval(face,cheek,[-.378,1.416,.179],[.046,.032,.016],.3);
+  oval(face,eye,[-.391,1.488,.155],[.018,.023,.017],.15);
+  oval(face,eye,[-.421,1.488,-.109],[.016,.021,.013],.15);
+  // Dark rounded spectacles, with no transparent planes or visual shimmer.
+  for (const [x,z] of [[-.427,.128],[-.441,-.083]]) {
+    const rim = shape(face,new THREE.TorusGeometry(.080,.010,8,24),glasses,[x,1.483,z]);
+    rim.rotation.y = Math.PI/2;
+  }
+  curve(face,glasses,[[-.43,1.49,.053],[-.465,1.504,.02],[-.443,1.49,-.010]],.010);
+  curve(face,glasses,[[-.429,1.489,.204],[-.339,1.49,.235],[-.191,1.487,.244]],.009);
+  curve(face,hair,[[-.390,1.382,.136],[-.382,1.375,.153],[-.371,1.382,.171]],.006);
+  oval(face,hair,[-.331,1.599,.104],[.075,.037,.097],.29);
 
   // Rounded wool hat, raised hem, and stitched ribs. Avoid angular facial silhouettes.
-  oval(upper,cap,[-.143,1.643,.001],[.259,.19,.248],.09);
-  const brim = shape(upper,new THREE.CylinderGeometry(.245,.253,.08,26),capBand,[-.158,1.595,.001]);
+  oval(face,cap,[-.143,1.643,.001],[.259,.19,.248],.09);
+  const brim = shape(face,new THREE.CylinderGeometry(.245,.253,.08,26),capBand,[-.158,1.595,.001]);
   brim.rotation.z = .081;
-  const knitted = shape(upper,new THREE.TorusGeometry(.247,.015,7,27),capKnit,[-.157,1.626,.001]);
+  const knitted = shape(face,new THREE.TorusGeometry(.247,.015,7,27),capKnit,[-.157,1.626,.001]);
   knitted.rotation.x = Math.PI/2;
   knitted.rotation.y = -.079;
   for(let i=0;i<12;i++) {
     const a=i*Math.PI/6;
-    curve(upper,capKnit,[
+    curve(face,capKnit,[
       [-.145 + .239*Math.cos(a),1.646,.234*Math.sin(a)],
       [-.145 + .202*Math.cos(a),1.722,.197*Math.sin(a)],
       [-.144 + .127*Math.cos(a),1.789,.118*Math.sin(a)],
     ],.007);
   }
-  oval(upper,capKnit,[-.134,1.817,.006],[.078,.069,.078]);
+  oval(face,capKnit,[-.134,1.817,.006],[.078,.069,.078]);
 
   segment(upper,sleeve,[-.143,1.072,.238],[-.294,.825,.32],.094);
   segment(upper,sleeve,[-.294,.825,.32],[-.599,.921,.33],.081);
@@ -158,6 +192,11 @@ export function createCampCharacters() {
   oval(breathing,gold,[.04,.197,-.012],[.508,.224,.281],.05);
   oval(breathing,honey,[.187,.245,-.019],[.385,.206,.258],.09);
   oval(breathing,honey,[-.23,.198,.089],[.251,.152,.226],.025);
+  oval(breathing,cream,[-.345,.169,.15],[.127,.127,.166],.17);
+  for (let i=0;i<3;i++) {
+    oval(breathing, i===0 ? honey : gold,[.24+i*.047,.208-i*.022,.218-.018*i],
+      [.12-.014*i,.123-.01*i,.058],-.34);
+  }
   oval(dog,cream,[-.425,.081,.227],[.219,.066,.095],-.02);
   oval(dog,honey,[-.38,.081,.05],[.208,.054,.088]);
   oval(dog,honey,[.274,.093,.214],[.186,.075,.115]);
@@ -171,6 +210,8 @@ export function createCampCharacters() {
   const farEar = oval(head,ochre,[.069,-.026,.139],[.078,.13,.049],-.34);
   farEar.rotation.x = -.26;
   oval(head,gold,[.077,-.048,.169],[.058,.096,.03],-.25);
+  oval(head,honey,[.03,-.087,.165],[.064,.044,.037],-.41);
+  oval(head,gold,[.091,-.086,.153],[.046,.066,.032],-.27);
   curve(head,nose,[[-.136,.004,.127],[-.109,-.019,.149],[-.076,-.009,.165]],.0075);
   curve(head,ochre,[[-.229,-.086,.111],[-.204,-.091,.151],[-.176,-.083,.156]],.005);
 
@@ -182,6 +223,7 @@ export function createCampCharacters() {
     update(seconds: number) {
       const idle = Math.sin(seconds * 1.36);
       upper.position.y = idle * .006;
+      facePivot.rotation.y = .61 + idle * .018;
       roast.rotation.z = Math.sin(seconds * 1.01) * .025;
       breathing.scale.y = 1 + Math.sin(seconds * 1.47 + 1) * .022;
       head.position.y = .248 + Math.sin(seconds * 1.47 + 1) * .003;
