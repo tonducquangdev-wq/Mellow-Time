@@ -1,13 +1,12 @@
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
-import { Dimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Dimensions, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MellowTimeAudioProvider } from '@/audio/mellowtime-audio';
 import { GlassPanel } from '@/components/glass-panel';
 import MobileWorkspace from '@/components/mobile-workspace';
-import RightPanel from '@/components/right-panel';
-import LeftPanel from '@/components/timer/left-panel';
+import WideWorkspace from '@/components/wide-workspace';
 import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
 import { MellowTimeProvider, useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { useHasMounted } from '@/hooks/use-has-mounted';
@@ -56,14 +55,14 @@ function Layout() {
   const layoutHeight = Platform.OS === 'android'
     ? Dimensions.get('screen').height
     : Platform.OS === 'web' && !mounted ? 800 : height;
-  const { isMobileLandscape, isDesktop } = getPanelLayoutProps(layoutWidth, layoutHeight);
-  const flushWebNav = Platform.OS === 'web' && !isDesktop;
-  const webViewport = Platform.OS === 'web' ? { dataSet: { mellowViewport: isDesktop ? 'desktop' : 'mobile' } } : {};
+  const { isMobileLandscape, isDesktop, isWide } = getPanelLayoutProps(layoutWidth, layoutHeight);
+  const flushWebNav = Platform.OS === 'web' && !isWide;
+  const webViewport = Platform.OS === 'web' ? { dataSet: { mellowViewport: isWide ? 'desktop' : 'mobile' } } : {};
 
   return (
     <ViewportShell {...webViewport} style={styles.safe}>
       <StatusBar style="light" />
-      {isDesktop && (
+      {isWide && (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           {backgroundImage && (
             <Image source={backgroundImage} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -80,8 +79,8 @@ function Layout() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <PausedBanner />
-        {isDesktop ? (
-          <DesktopWorkspace layoutWidth={layoutWidth} />
+        {isWide ? (
+          <WideWorkspace width={layoutWidth} height={layoutHeight} stacked={!isDesktop} />
         ) : (
           <MobileWorkspace width={availableWidth} landscape={isMobileLandscape}
             flushWebNav={flushWebNav} />
@@ -91,31 +90,11 @@ function Layout() {
   );
 }
 
-function DesktopWorkspace({ layoutWidth }: { layoutWidth: number }) {
-  const timerShare = layoutWidth >= 1100 ? 33 : 42;
-
-  return (
-    <View style={[styles.fill, styles.row]}>
-      <View style={[styles.pane, { flexGrow: timerShare }]}>
-        <ScrollView contentContainerStyle={styles.timerScroll} contentInsetAdjustmentBehavior="never">
-          <LeftPanel />
-        </ScrollView>
-      </View>
-      <View style={[styles.pane, { flexGrow: 100 - timerShare }]}>
-        <RightPanel />
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: GMColors.background, overflow: 'hidden' },
   fill: { flex: 1 },
-  backgroundOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(23, 44, 41, 0.30)' },
+  backgroundOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(12, 28, 23, 0.73)' },
   blob: { position: 'absolute', width: 240, height: 240, borderRadius: 120, backgroundColor: GMColors.blobForest },
-  row: { flexDirection: 'row' },
-  pane: { flexBasis: 0, minWidth: 0 },
-  timerScroll: { padding: GMSpacing.md },
   pauseBanner: {
     flexDirection: 'row',
     flexWrap: 'wrap',

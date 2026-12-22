@@ -21,9 +21,9 @@ const modules: { id: AppModule; label: string; icon: SymbolViewProps['name'] }[]
 export default function RightPanel() {
   const dispatch = useMellowTimeDispatch();
   const active = useMellowTimeSelector((state) => state.activeModule);
-  const header = (
-    <View style={styles.header}>
-      <GlassPanel style={styles.navBar}>
+  return (
+    <GlassPanel style={styles.widePanel}>
+      <View style={styles.wideHeader}>
         <View style={styles.navRow} accessibilityRole="tablist">
           {modules.map(({ id, label, icon }) => {
             const selected = active === id;
@@ -33,25 +33,22 @@ export default function RightPanel() {
                 key={id}
                 onPress={() => dispatch({ type: 'SET_MODULE', module: id })}
                 style={({ pressed }) => [
-                  styles.navItem,
-                  selected && styles.navItemActive,
-                  pressed && styles.pressed,
+                  styles.navItem, selected && styles.navItemActive, pressed && styles.pressed,
                 ]}
                 accessibilityRole="tab"
                 accessibilityLabel={label}
                 aria-selected={selected}
               >
-                <SymbolView name={icon} size={18} weight="bold" tintColor={tint} />
+                <SymbolView name={icon} size={17} weight="bold" tintColor={tint} />
                 <Text style={[styles.navLabel, { color: tint }]}>{label}</Text>
               </Pressable>
             );
           })}
         </View>
-      </GlassPanel>
-    </View>
+      </View>
+      <View style={styles.wideBody}><ModulePanel key={active} active={active} /></View>
+    </GlassPanel>
   );
-
-  return <ModulePanel active={active} header={header} />;
 }
 
 export function ModulePanel({ active, header }: { active: AppModule; header?: ReactNode }) {
@@ -77,11 +74,12 @@ export function ModulePanel({ active, header }: { active: AppModule; header?: Re
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   scrollContent: { padding: GMSpacing.md, gap: GMSpacing.md },
-  header: { gap: GMSpacing.md },
-  navBar: { padding: GMSpacing.xs },
+  widePanel: { flex: 1, minHeight: 0, backgroundColor: 'rgba(18,37,32,0.87)' },
+  wideHeader: { padding: 8, borderBottomWidth: 1, borderColor: GMColors.borderSoft },
+  wideBody: { flex: 1, minHeight: 0 },
   navRow: { flexDirection: 'row', flexWrap: 'wrap', gap: GMSpacing.xs },
   navItem: {
-    flexBasis: '21%',
+    flexBasis: 0,
     flexGrow: 1,
     minWidth: 56,
     minHeight: 44,

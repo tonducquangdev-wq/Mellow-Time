@@ -5,6 +5,7 @@ Không gian tập trung: đồng hồ Pomodoro, âm nền nhiều lớp và danh
 ## Features
 
 - Pomodoro có phiên tập trung, nghỉ ngắn và nghỉ dài; tùy chỉnh thời lượng và chuông.
+- Laptop và tablet ngang có đồng hồ cạnh bảng công cụ; tablet dọc xếp đồng hồ lên trên. Chế độ **Tập trung sâu** trên web màn hình rộng mở cảnh lửa trại 3D, không tự bật âm thanh.
 - Trộn nhạc và âm nền cùng lúc, lưu bộ phối có tên và phát lại đúng mức âm lượng từng lớp.
 - Danh sách công việc, chọn nhiệm vụ cho phiên tập trung và thống kê 7 ngày.
 - Cài như app từ trình duyệt, dùng các chức năng chính ngoại tuyến sau lần mở đầu có mạng.

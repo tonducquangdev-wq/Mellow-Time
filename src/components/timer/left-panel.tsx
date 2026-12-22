@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GlassPanel } from '@/components/glass-panel';
@@ -7,114 +6,113 @@ import { useMellowTimeSelector } from '@/context/mellowtime-context';
 import { usePomodoro } from '@/hooks/use-pomodoro';
 import { TIMER_MODES } from '@/types/mellowtime';
 
-export default function LeftPanel() {
-  const { mode, progress, isRunning, clock, completedFocusInCycle, cycleLength, toggle, reset, setMode } =
-    usePomodoro();
+const marks = Array.from({ length: 40 }, (_, index) => {
+  const angle = index * 9;
+  const radians = angle * Math.PI / 180;
+  return {
+    left: `${50 + Math.sin(radians) * 46}%` as const,
+    top: `${50 - Math.cos(radians) * 46}%` as const,
+    transform: [{ rotate: `${angle}deg` as const }],
+  };
+});
+
+export default function LeftPanel({ compact, dialSize }: { compact: boolean; dialSize: number }) {
+  const { mode, progress, isRunning, clock, completedFocusInCycle, cycleLength, toggle, reset, setMode } = usePomodoro();
   const taskTitle = useMellowTimeSelector((state) =>
-    state.tasks.find((task) => task.id === state.activeTaskId)?.title ?? 'Chưa có nhiệm vụ',
+    state.tasks.find((task) => task.id === state.activeTaskId)?.title,
   );
-  const modeLabel = TIMER_MODES.find((item) => item.id === mode)?.label;
+  const percent = Math.round(progress * 100);
 
   return (
-    <View style={styles.content}>
-      <GlassPanel soft style={styles.logoPanel}>
-        <View style={styles.logoRow}>
-          <View style={styles.logoIcon}>
-            <Image source={require('@/assets/images/mellow-brand.png')} style={styles.brandMark} contentFit="contain" accessible={false} />
-          </View>
-          <View style={styles.logoTextGroup}>
-            <Text style={styles.logo}>Mellow Time</Text>
-          </View>
-        </View>
-      </GlassPanel>
+    <GlassPanel style={[styles.timerCard, compact && styles.compactCard]}>
+      <View style={[styles.modeRow, compact && styles.compactModes]} accessibilityRole="tablist">
+        {TIMER_MODES.map(({ id, label }) => (
+          <Pressable key={id}
+            style={({ pressed }) => [styles.modeChip, id === mode && styles.modeChipActive, pressed && styles.pressed]}
+            onPress={() => setMode(id)} accessibilityRole="tab" aria-selected={id === mode}>
+            <Text style={[styles.modeChipLabel, id === mode && styles.modeChipLabelActive]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
 
-      <GlassPanel style={styles.timerCard}>
-        <View style={styles.modeRow} accessibilityRole="tablist">
-          {TIMER_MODES.map(({ id, label }) => (
-            <Pressable
-              key={id}
-              style={({ pressed }) => [styles.modeChip, id === mode && styles.modeChipActive, pressed && styles.pressed]}
-              onPress={() => setMode(id)}
-              accessibilityRole="tab"
-              aria-selected={id === mode}
-            >
-              <Text style={[styles.modeChipLabel, id === mode && styles.modeChipLabelActive]}>{label}</Text>
+      <View style={[styles.timerBody, compact && styles.timerBodyCompact]}>
+        <View style={[styles.dial, { width: dialSize, height: dialSize, borderRadius: dialSize / 2 }]}>
+          {marks.map((mark, i) => <View key={i} pointerEvents="none"
+            style={[styles.mark, mark, i < Math.round(progress * marks.length) && styles.markOn]} />)}
+          <Text numberOfLines={1} accessibilityLabel={`Thời gian còn lại ${clock}`}
+            style={[styles.clock, { fontSize: Math.floor(dialSize * (clock.length > 5 ? 0.22 : 0.265)) }]}>{clock}</Text>
+          <Text style={styles.clockStatus}>{isRunning ? 'Đang đếm ngược' : progress > 0 ? 'Đã tạm dừng' : 'Sẵn sàng'}</Text>
+        </View>
+
+        <View style={[styles.details, compact && styles.detailsCompact]}>
+          <View style={styles.controlsRow}>
+            <Pressable style={({ pressed }) => [styles.btnStart, isRunning && styles.btnStartRunning, pressed && styles.pressed]}
+              onPress={toggle} accessibilityRole="button">
+              <Text style={styles.btnText}>{isRunning ? 'Tạm dừng' : progress > 0 ? 'Tiếp tục' : 'Bắt đầu'}</Text>
             </Pressable>
-          ))}
-        </View>
-        <Text
-          style={styles.clock}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityLabel={`Thời gian còn lại ${clock}`}
-        >
-          {clock}
-        </Text>
-        <Text style={styles.modeLabel}>{modeLabel}</Text>
-        <View style={styles.controlsRow}>
-          <Pressable
-            style={({ pressed }) => [styles.btnStart, isRunning && styles.btnStartRunning, pressed && styles.pressed]}
-            onPress={toggle}
-            accessibilityRole="button"
-          >
-            <Text style={styles.btnText}>{isRunning ? 'Tạm dừng' : 'Bắt đầu'}</Text>
-          </Pressable>
-          <Pressable style={({ pressed }) => [styles.btnReset, pressed && styles.pressed]} onPress={reset} accessibilityRole="button">
-            <Text style={styles.btnTextReset}>Đặt lại</Text>
-          </Pressable>
-        </View>
-      </GlassPanel>
+            <Pressable style={({ pressed }) => [styles.btnReset, pressed && styles.pressed]}
+              onPress={reset} accessibilityRole="button">
+              <Text style={styles.btnTextReset}>Đặt lại</Text>
+            </Pressable>
+          </View>
 
-      <GlassPanel soft style={styles.taskProgressPanel}>
-        <View style={styles.taskRow}>
-          <Text style={[styles.secondary, styles.taskTitle]} numberOfLines={2} accessibilityLabel={taskTitle}>
-            {taskTitle}
-          </Text>
-          <View style={styles.dotRow} accessibilityLabel={`${completedFocusInCycle}/${cycleLength} phiên tập trung`}>
-            {Array.from({ length: cycleLength }, (_, index) => (
-              <View key={index} style={[styles.dot, index < completedFocusInCycle && styles.dotFilled]} />
-            ))}
+          <View style={styles.summary}>
+            <View style={styles.progressRow}>
+              <Text style={[styles.secondary, styles.taskTitle]} numberOfLines={1}>{taskTitle ?? 'Chưa chọn công việc'}</Text>
+              <Text style={styles.progressValue}>{percent}%</Text>
+            </View>
+            <View style={styles.progressTrack} accessibilityRole="progressbar" accessibilityLabel="Tiến độ phiên"
+              accessibilityValue={{ min: 0, max: 100, now: percent }}>
+              <View style={[styles.progressFill, { width: `${percent}%` }]} />
+            </View>
+            <View style={styles.progressRow}>
+              <Text style={styles.secondary}>Chu kỳ tập trung</Text>
+              <View style={styles.dotRow} accessibilityLabel={`${completedFocusInCycle}/${cycleLength} phiên tập trung`}>
+                {Array.from({ length: cycleLength }, (_, index) => (
+                  <View key={index} style={[styles.dot, index < completedFocusInCycle && styles.dotFilled]} />
+                ))}
+              </View>
+            </View>
           </View>
         </View>
-        <View style={styles.progressRow}>
-          <Text style={styles.secondary}>Tiến trình phiên</Text>
-          <Text style={styles.progressValue}>{Math.round(progress * 100)}%</Text>
-        </View>
-      </GlassPanel>
-    </View>
+      </View>
+    </GlassPanel>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: GMSpacing.md },
-  logoPanel: { paddingVertical: GMSpacing.sm, paddingHorizontal: GMSpacing.md },
-  logoRow: { flexDirection: 'row', alignItems: 'center', gap: GMSpacing.sm },
-  logoIcon: { width: 40, height: 40 },
-  brandMark: { width: '100%', height: '100%' },
-  logoTextGroup: { flex: 1, minWidth: 0 },
-  logo: { fontSize: 22, fontWeight: '700', color: GMColors.text },
-  secondary: { fontSize: GMType.bodySmall, color: GMColors.textSecondary },
-  timerCard: { padding: GMSpacing.md, alignItems: 'center' },
-  modeRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: GMSpacing.xs },
-  modeChip: { minWidth: 44, minHeight: 44, paddingHorizontal: GMSpacing.sm, paddingVertical: GMSpacing.xs, borderRadius: GMRadii.pill, backgroundColor: GMColors.surfaceSoft, borderWidth: 1, borderColor: GMColors.borderSoft, alignItems: 'center', justifyContent: 'center' },
+  timerCard: { padding: GMSpacing.lg, backgroundColor: 'rgba(13, 34, 28, 0.89)', gap: GMSpacing.lg },
+  compactCard: { padding: GMSpacing.sm, gap: GMSpacing.sm },
+  modeRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  compactModes: { justifyContent: 'flex-start' },
+  modeChip: { minWidth: 44, minHeight: 44, paddingHorizontal: 10, paddingVertical: 5, borderRadius: GMRadii.pill, backgroundColor: GMColors.surfaceSoft, borderWidth: 1, borderColor: GMColors.borderSoft, alignItems: 'center', justifyContent: 'center' },
   modeChipActive: { backgroundColor: GMColors.accent, borderColor: GMColors.accent },
-  modeChipLabel: { fontSize: GMType.bodySmall, fontWeight: '600', color: GMColors.textSecondary, textAlign: 'center' },
+  modeChipLabel: { fontSize: 12, fontWeight: '700', color: GMColors.text, textAlign: 'center' },
   modeChipLabelActive: { color: GMColors.onAccent },
-  clock: { width: '100%', textAlign: 'center', fontSize: 88, fontWeight: '800', color: GMColors.text, fontVariant: ['tabular-nums'] },
-  modeLabel: { fontSize: GMType.body, color: GMColors.textSecondary, marginBottom: GMSpacing.sm },
-  controlsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: GMSpacing.sm, width: '100%' },
-  btnStart: { flexGrow: 1, minWidth: 44, minHeight: 44, padding: GMSpacing.sm, borderRadius: GMRadii.card, alignItems: 'center', justifyContent: 'center', backgroundColor: GMColors.accent },
+  timerBody: { alignItems: 'center', gap: GMSpacing.lg },
+  timerBodyCompact: { flexDirection: 'row', gap: GMSpacing.md },
+  dial: { position: 'relative', justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(61,94,76,0.26)', borderColor: 'rgba(175,204,177,0.29)', borderWidth: 1 },
+  mark: { position: 'absolute', width: 2, height: 4, marginLeft: -1, marginTop: -2, borderRadius: 1, backgroundColor: 'rgba(208,226,208,0.27)' },
+  markOn: { backgroundColor: GMColors.accent },
+  clock: { color: GMColors.text, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: -1.8, maxWidth: '90%' },
+  clockStatus: { color: GMColors.textSecondary, fontSize: 12, marginTop: 4 },
+  details: { width: '100%', minWidth: 0, gap: 10 },
+  detailsCompact: { flex: 1, width: undefined },
+  controlsRow: { flexDirection: 'row', gap: 8 },
+  btnStart: { flex: 1, minHeight: 48, paddingHorizontal: 10, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: GMColors.accent },
   btnStartRunning: { backgroundColor: GMColors.primarySage },
-  btnReset: { minWidth: 44, minHeight: 44, padding: GMSpacing.sm, borderRadius: GMRadii.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: GMColors.border, backgroundColor: GMColors.surfaceSoft },
-  btnText: { fontSize: GMType.body, fontWeight: '700', color: GMColors.deepSage },
-  btnTextReset: { fontSize: GMType.body, fontWeight: '600', color: GMColors.text },
+  btnReset: { minWidth: 72, paddingHorizontal: 8, minHeight: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: GMColors.border, backgroundColor: GMColors.surfaceSoft },
+  btnText: { fontSize: GMType.body, fontWeight: '800', color: GMColors.onAccent, textAlign: 'center' },
+  btnTextReset: { fontSize: GMType.bodySmall, fontWeight: '700', color: GMColors.text },
   pressed: { opacity: 0.72 },
-  taskProgressPanel: { padding: GMSpacing.md, gap: GMSpacing.sm, borderRadius: GMRadii.card },
-  taskRow: { flexDirection: 'row', alignItems: 'center', gap: GMSpacing.sm },
-  taskTitle: { flex: 1, minWidth: 0, fontWeight: '600' },
-  progressRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: GMSpacing.xs },
+  summary: { borderWidth: 1, borderColor: GMColors.borderSoft, borderRadius: 13, padding: 10, gap: 7 },
+  progressRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  taskTitle: { flex: 1, minWidth: 0 },
+  secondary: { fontSize: GMType.bodySmall, color: GMColors.textSecondary },
   progressValue: { fontSize: GMType.bodySmall, fontWeight: '700', color: GMColors.accent },
-  dotRow: { flexDirection: 'row', gap: GMSpacing.xs },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: GMColors.borderSoft },
+  progressTrack: { height: 4, borderRadius: 3, backgroundColor: GMColors.borderSoft, overflow: 'hidden' },
+  progressFill: { height: '100%', backgroundColor: GMColors.accent },
+  dotRow: { flexDirection: 'row', gap: 5 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: GMColors.border },
   dotFilled: { backgroundColor: GMColors.accent },
 });
