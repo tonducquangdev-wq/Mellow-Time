@@ -1,11 +1,13 @@
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Dimensions, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MellowTimeAudioProvider } from '@/audio/mellowtime-audio';
 import { GlassPanel } from '@/components/glass-panel';
-import MobileWorkspace from '@/components/mobile-workspace';
+import MobileWorkspace, { useWorkspaceTab } from '@/components/mobile-workspace';
+import DeepFocusScreen from '@/components/timer/deep-focus-screen';
 import WideWorkspace from '@/components/wide-workspace';
 import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
 import { MellowTimeProvider, useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
@@ -47,6 +49,13 @@ function PausedBanner() {
 
 function Layout() {
   const mounted = useHasMounted();
+  const activeTab = useWorkspaceTab();
+  const isRunning = useMellowTimeSelector((state) => state.endsAt !== null);
+  const [focusPreference, setFocusPreference] = useState<'open' | 'dismissed' | null>(null);
+  const entryRef = useRef<ComponentRef<typeof Pressable>>(null);
+  const actionRef = useRef<ComponentRef<typeof Pressable>>(null);
+  const exitRef = useRef<ComponentRef<typeof Pressable>>(null);
+  const nextFocus = useRef<'entry' | 'timer' | 'exit' | null>(null);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const availableWidth = width - insets.left - insets.right;
@@ -57,12 +66,46 @@ function Layout() {
     : Platform.OS === 'web' && !mounted ? 800 : height;
   const { isMobileLandscape, isDesktop, isWide } = getPanelLayoutProps(layoutWidth, layoutHeight);
   const flushWebNav = Platform.OS === 'web' && !isWide;
-  const webViewport = Platform.OS === 'web' ? { dataSet: { mellowViewport: isWide ? 'desktop' : 'mobile' } } : {};
+  const deep = focusPreference === 'open'
+    || (focusPreference === null && !isWide && activeTab === 'focus' && isRunning);
+  const webViewport = Platform.OS === 'web' ? {
+    dataSet: { mellowViewport: deep ? 'focus' : isWide ? 'desktop' : 'mobile' },
+  } : {};
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const target = nextFocus.current;
+    nextFocus.current = null;
+    if (target === 'entry') entryRef.current?.focus();
+    if (target === 'timer') actionRef.current?.focus();
+    if (target === 'exit') exitRef.current?.focus();
+    if (deep) {
+      const notify = () => document.dispatchEvent(new Event('mellow-focus-visibility'));
+      notify();
+      return () => { queueMicrotask(notify); };
+    }
+  }, [deep]);
+
+  const openFocus = () => {
+    nextFocus.current = 'exit';
+    setFocusPreference('open');
+  };
+
+  const closeFocus = useCallback(() => {
+    nextFocus.current = 'entry';
+    setFocusPreference(isRunning ? 'dismissed' : null);
+  }, [isRunning]);
+
+  function onTimerAction() {
+    if (focusPreference === 'open' || isWide) return;
+    if (deep || !isRunning) nextFocus.current = 'timer';
+    if (!isRunning) setFocusPreference(null);
+  }
 
   return (
-    <ViewportShell {...webViewport} style={styles.safe}>
+    <ViewportShell {...webViewport} style={[styles.safe, deep && styles.focusSafe]}>
       <StatusBar style="light" />
-      {isWide && (
+      {isWide && !deep && (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           {backgroundImage && (
             <Image source={backgroundImage} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -78,12 +121,21 @@ function Layout() {
         enabled={Platform.OS === 'ios'}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <PausedBanner />
-        {isWide ? (
-          <WideWorkspace width={layoutWidth} height={layoutHeight} stacked={!isDesktop} />
+        {deep ? (
+          <DeepFocusScreen width={layoutWidth} height={height - insets.top - insets.bottom}
+            actionRef={actionRef} exitRef={exitRef} onAction={onTimerAction} onExit={closeFocus} />
         ) : (
-          <MobileWorkspace width={availableWidth} landscape={isMobileLandscape}
-            flushWebNav={flushWebNav} />
+          <>
+            <PausedBanner />
+            {isWide ? (
+              <WideWorkspace width={layoutWidth} height={layoutHeight} stacked={!isDesktop}
+                entryRef={entryRef} onOpenFocus={openFocus} />
+            ) : (
+              <MobileWorkspace active={activeTab} width={availableWidth} landscape={isMobileLandscape}
+                flushWebNav={flushWebNav} entryRef={entryRef} onOpenFocus={openFocus}
+                timerAction={actionRef} onTimerAction={onTimerAction} />
+            )}
+          </>
         )}
       </KeyboardAvoidingView>
     </ViewportShell>
@@ -92,6 +144,7 @@ function Layout() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: GMColors.background, overflow: 'hidden' },
+  focusSafe: { backgroundColor: '#08151d' },
   fill: { flex: 1 },
   backgroundOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(12, 28, 23, 0.73)' },
   blob: { position: 'absolute', width: 240, height: 240, borderRadius: 120, backgroundColor: GMColors.blobForest },

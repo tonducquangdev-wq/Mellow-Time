@@ -1,11 +1,10 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useEffect, useRef, type ComponentRef } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ComponentRef, type Ref } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ModulePanel } from '@/components/right-panel';
-import MobileFocusScreen from '@/components/timer/mobile-focus-screen';
 import MobileTimer from '@/components/timer/mobile-timer';
 import { GMColors } from '@/constants/mellowtime-theme';
 import { useMellowTimeSelector } from '@/context/mellowtime-context';
@@ -27,50 +26,37 @@ function showTab(tab: WorkspaceTab) {
   router.setParams({ tab });
 }
 
-export default function MobileWorkspace({ width, landscape, flushWebNav }: {
+export function useWorkspaceTab(): WorkspaceTab {
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  return tabs.find(({ id }) => id === tab)?.id ?? 'focus';
+}
+
+export default function MobileWorkspace({
+  active, width, landscape, flushWebNav, entryRef, onOpenFocus, timerAction, onTimerAction,
+}: {
+  active: WorkspaceTab;
   width: number;
   landscape: boolean;
   flushWebNav?: boolean;
+  entryRef: Ref<ComponentRef<typeof Pressable>>;
+  onOpenFocus: () => void;
+  timerAction: Ref<ComponentRef<typeof Pressable>>;
+  onTimerAction: () => void;
 }) {
-  const { tab } = useLocalSearchParams<{ tab?: string }>();
-  const active = tabs.find(({ id }) => id === tab)?.id ?? 'focus';
-  const isRunning = useMellowTimeSelector((state) => state.endsAt !== null);
-  const inFocusScreen = active === 'focus' && isRunning;
-  const timerAction = useRef<ComponentRef<typeof Pressable>>(null);
-  const transferFocus = useRef(false);
-
-  useEffect(() => {
-    if (!transferFocus.current) return;
-    transferFocus.current = false;
-    timerAction.current?.focus();
-  }, [inFocusScreen]);
-
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !inFocusScreen) return;
-    document.dispatchEvent(new Event('mellow-focus-visibility'));
-    return () => { document.dispatchEvent(new Event('mellow-focus-visibility')); };
-  }, [inFocusScreen]);
-
-  function rememberAction() {
-    if (Platform.OS === 'web') transferFocus.current = true;
-  }
-
-  if (inFocusScreen) {
-    return (
-      <View style={styles.workspace} {...(flushWebNav ? { dataSet: { mellowFocus: 'active' } } : {})}>
-        <MobileFocusScreen width={width} landscape={landscape} actionRef={timerAction} onAction={rememberAction} />
-      </View>
-    );
-  }
-
   return (
     <View style={styles.workspace}>
       <View style={styles.header}>
         <View style={styles.brandIcon}>
           <Image source={require('@/assets/images/mellow-brand.png')} style={styles.brandMark} contentFit="contain" accessible={false} />
         </View>
-        <Text style={styles.brand}>Mellow Time</Text>
-        {active !== 'focus' && <TimerShortcut />}
+        <Text numberOfLines={1} style={styles.brand}>Mellow Time</Text>
+        {active === 'focus' ? (
+          <Pressable ref={entryRef} accessibilityRole="button" accessibilityLabel="Tập trung sâu" onPress={onOpenFocus}
+            style={({ pressed }) => [styles.focusEntry, pressed && styles.pressed]}>
+            <SymbolView name={{ ios: 'moon.fill', android: 'bedtime', web: 'bedtime' }} size={16} tintColor={GMColors.accent} />
+            <Text style={styles.focusEntryLabel}>Tập trung sâu</Text>
+          </Pressable>
+        ) : <TimerShortcut />}
       </View>
       <View style={styles.body}>
         {active === 'focus' ? (
@@ -79,7 +65,7 @@ export default function MobileWorkspace({ width, landscape, flushWebNav }: {
             contentInsetAdjustmentBehavior="never"
           >
             <MobileTimer width={width} landscape={landscape} onOpenTasks={() => showTab('tasks')}
-              actionRef={timerAction} onAction={rememberAction} />
+              actionRef={timerAction} onAction={onTimerAction} />
           </ScrollView>
         ) : (
           <ModulePanel key={active} active={active} />
@@ -143,6 +129,11 @@ const styles = StyleSheet.create({
   brandIcon: { width: 38, height: 38 },
   brandMark: { width: '100%', height: '100%' },
   brand: { flex: 1, color: GMColors.text, fontSize: 23, letterSpacing: -0.8, fontWeight: '700' },
+  focusEntry: {
+    minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10,
+    borderRadius: 22, borderWidth: 1, borderColor: GMColors.border, backgroundColor: '#233930',
+  },
+  focusEntryLabel: { color: GMColors.text, fontSize: 12, fontWeight: '700' },
   body: { flex: 1 },
   timerContent: { width: '100%', maxWidth: 760, alignSelf: 'center', padding: 18, paddingTop: 12 },
   timerShortcut: {

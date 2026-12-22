@@ -13,22 +13,16 @@ const viewportCss = `
   padding-left: env(safe-area-inset-left, 0px) !important;
   padding-right: env(safe-area-inset-right, 0px) !important;
 }
-[data-mellow-viewport="desktop"] {
+[data-mellow-viewport="desktop"],
+[data-mellow-viewport="focus"] {
   padding-bottom: env(safe-area-inset-bottom, 0px) !important;
 }
-[data-mellow-focus="active"] [data-mellow-focus-controls="true"] {
-  padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important;
-}
 [data-mellow-layout^="deep-"] {
-  backdrop-filter: blur(16px);
-  box-shadow: 0 24px 70px rgba(1,10,14,.55), inset 0 1px rgba(234,244,255,.09);
+  backdrop-filter: blur(18px);
 }
-[data-mellow-camp-clock="true"] {
-  text-shadow: 0 0 20px rgba(249,195,106,.36), 0 1px 5px rgba(0,0,0,.68);
-}
-[data-mellow-camp-action="true"] {
-  background-image: linear-gradient(180deg,#ffe3af,#f7c178);
-  box-shadow: 0 0 0 3px rgba(250,206,130,.19), 0 0 18px rgba(248,163,69,.41), inset 0 1px rgba(255,255,255,.54);
+[data-mellow-focus="active"] [role="button"]:focus-visible {
+  outline: 2px solid #fff1d5;
+  outline-offset: 3px;
 }
 [data-mellow-tab-bar="flush"] {
   padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)) !important;

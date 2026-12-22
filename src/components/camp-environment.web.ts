@@ -584,11 +584,65 @@ function campfire(stones: THREE.BufferGeometry) {
   return { group, update };
 }
 
+function fireflies() {
+  const rng = random(9127);
+  const textureCanvas = document.createElement('canvas');
+  textureCanvas.width = textureCanvas.height = 32;
+  const ctx = textureCanvas.getContext('2d');
+  if (!ctx) return;
+  const halo = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  halo.addColorStop(0, 'rgba(255,255,229,1)');
+  halo.addColorStop(.17, 'rgba(246,255,198,.87)');
+  halo.addColorStop(.39, 'rgba(185,218,131,.27)');
+  halo.addColorStop(1, 'rgba(185,218,131,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, 32, 32);
+  const glow = new THREE.CanvasTexture(textureCanvas);
+  glow.colorSpace = THREE.SRGBColorSpace;
+
+  const locations = [
+    [-5.8, 1.8], [-4.4, -4.0], [-2.5, 2.4], [-2.1, -6.2], [-.7, -2.7],
+    [1.8, -5.6], [2.1, 1.9], [4.2, -.8], [5.2, 2.0], [6.9, -4.3],
+  ].map(([x, z]) => ({ x, z, y: terrain(x, z) + .45 + rng() * .72, phase: rng() * TAU }));
+  const geometry = new THREE.BufferGeometry();
+  const positions = new THREE.BufferAttribute(new Float32Array(locations.length * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const colors = new THREE.BufferAttribute(new Float32Array(locations.length * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('position', positions);
+  geometry.setAttribute('color', colors);
+  const points = new THREE.Points(geometry, new THREE.PointsMaterial({
+    map: glow, size: .32, transparent: true, depthWrite: false,
+    vertexColors: true, blending: THREE.AdditiveBlending,
+  }));
+  points.frustumCulled = false;
+  points.renderOrder = 5;
+
+  function update(seconds: number) {
+    locations.forEach(({ x, y, z, phase }, index) => {
+      const drift = seconds * .49 + phase;
+      const flash = .1 + Math.pow(.5 + .5 * Math.sin(seconds * 1.6 + phase), 4) * .9;
+      positions.setXYZ(index, x + Math.cos(drift) * .33, y + Math.sin(drift * 1.2) * .19, z + Math.sin(drift) * .23);
+      colors.setXYZ(index, flash, flash, flash);
+    });
+    positions.needsUpdate = true;
+    colors.needsUpdate = true;
+  }
+
+  return { points, update };
+}
+
 export function createCampEnvironment() {
   const world = new THREE.Group();
   const stones = stoneGeometry();
   const fire = campfire(stones);
+  const insects = fireflies();
   world.name = 'Quiet woodland campsite';
   world.add(surface(), woodland(4417), floorDetails(9207, stones), campKit(stones), fire.group);
-  return { group: world, update: fire.update };
+  if (insects) world.add(insects.points);
+  return {
+    group: world,
+    update(seconds: number) {
+      fire.update(seconds);
+      insects?.update(seconds);
+    },
+  };
 }

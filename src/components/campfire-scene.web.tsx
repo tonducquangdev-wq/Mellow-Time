@@ -7,11 +7,11 @@ import { createCampEnvironment } from './camp-environment.web';
 import type { CampfireComposition } from './campfire-drawing.web';
 
 function addSky(scene: THREE.Scene) {
+  const moonGroup = new THREE.Group();
   const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.81, 24, 16),
-    new THREE.MeshBasicMaterial({ color: 0xffdf9d, fog: false }),
+    new THREE.SphereGeometry(0.93, 24, 16),
+    new THREE.MeshBasicMaterial({ color: 0xffebc9, fog: false }),
   );
-  moon.position.set(-6, 7.7, -32);
   const glowCanvas = document.createElement('canvas');
   glowCanvas.width = glowCanvas.height = 64;
   const glowCtx = glowCanvas.getContext('2d');
@@ -27,11 +27,11 @@ function addSky(scene: THREE.Scene) {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
       map, fog: false, transparent: true, depthWrite: false,
     }));
-    sprite.position.copy(moon.position);
     sprite.scale.setScalar(6.5);
-    scene.add(sprite);
+    moonGroup.add(sprite);
   }
-  scene.add(moon);
+  moonGroup.add(moon);
+  scene.add(moonGroup);
 
   // Set a seed so orientation changes do not reshuffle the night sky.
   let seed = 71;
@@ -51,6 +51,7 @@ function addSky(scene: THREE.Scene) {
     color: 0xa5bdba, size: 1.7, sizeAttenuation: false, fog: false,
     transparent: true, opacity: 0.58, depthWrite: false,
   })));
+  return moonGroup;
 }
 
 function releaseScene(scene: THREE.Scene) {
@@ -124,8 +125,9 @@ export default function CampfireScene({ composition = 'center' }: { composition?
     scene.add(moon, bounce, new THREE.HemisphereLight(0x93bcda, 0x605440, 1.34));
     let environment: ReturnType<typeof createCampEnvironment>;
     let people: ReturnType<typeof createCampCharacters>;
+    let skyMoon: ReturnType<typeof addSky>;
     try {
-      addSky(scene);
+      skyMoon = addSky(scene);
       environment = createCampEnvironment();
       scene.add(environment.group);
       people = createCampCharacters();
@@ -167,12 +169,14 @@ export default function CampfireScene({ composition = 'center' }: { composition?
       height = mount.clientHeight;
       if (!width || !height) return;
       const stacked = layout.current === 'stacked';
-      camera.fov = stacked ? 43 : 37;
+      const narrow = width / height < 0.68;
+      camera.fov = stacked ? (narrow ? 48 : 42) : 34;
+      skyMoon.position.set(stacked ? -5.9 : -3.9, stacked ? 11.4 : 7.7, -32);
       const dpr = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(2_150_000 / (width * height)));
       renderer.setPixelRatio(dpr);
       renderer.setSize(width, height, false);
       // Shift the stage to the right/below without cropping the forest around it.
-      camera.setViewOffset(width, height, width * (stacked ? -0.02 : -0.17), height * (stacked ? -0.17 : -0.05), width, height);
+      camera.setViewOffset(width, height, width * (stacked ? 0.035 : -0.16), height * (stacked ? -0.16 : -0.105), width, height);
       renderer.shadowMap.needsUpdate = true;
       render(reducedMotion.matches ? 2.4 : elapsed);
     }
@@ -240,8 +244,8 @@ export default function CampfireScene({ composition = 'center' }: { composition?
         aria-label="Rừng đêm 3D, với lửa trại, một bạn đang nướng kẹo và chú chó ngủ cạnh bên."
         style={{ position: 'absolute', inset: 0 }} />
       <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: composition === 'stacked'
-        ? 'linear-gradient(180deg,#06141bc9 0%,#08172085 18%,#08171923 38%,transparent 60%)'
-        : 'linear-gradient(90deg,#06141c85 0%,#081a2178 26%,#091c2125 43%,transparent 58%)' }} />
+        ? 'linear-gradient(180deg,#06141bd9,#08172081 24%,transparent 54%,transparent 79%,#06141b70)'
+        : 'linear-gradient(90deg,#06141ca3 0%,#081a216b 25%,#091c2123 42%,transparent 58%), radial-gradient(ellipse at 64% 64%,transparent 43%,#03121a78 100%)' }} />
     </div>
   );
 }
