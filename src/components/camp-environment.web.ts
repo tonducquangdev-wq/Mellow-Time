@@ -312,15 +312,6 @@ function flame() {
   return { geometry, material };
 }
 
-function cloth(panels: number[], color: string, glow = '#000000', light = 0) {
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(panels, 3));
-  geometry.computeVertexNormals();
-  return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-    color, emissive: glow, emissiveIntensity: light, side: THREE.DoubleSide, roughness: .98,
-  }));
-}
-
 function campKit(stones: THREE.BufferGeometry) {
   const kit = new THREE.Group();
   kit.name = 'Lantern, pitched canvas, and camp supplies';
@@ -336,53 +327,82 @@ function campKit(stones: THREE.BufferGeometry) {
     return mesh;
   };
 
+  // An arched canvas shelter with real open depth, an interior and a curved fly.
   const tent = new THREE.Group();
-  tent.position.set(3.18, terrain(3.18, -3.28), -3.28);
-  tent.scale.setScalar(.85);
-  tent.rotation.y = .26;
-  const ridge = 2.53, front = 1.49, back = -1.42, base = 1.69;
-  const peak = [0, ridge, front], rearPeak = [0, ridge - .15, back];
-  const fl = [-base, .04, front - .12], fr = [base, .04, front - .12];
-  const bl = [-base * .90, .04, back], br = [base * .90, .04, back];
-  function roof(side: number, near: number[], far: number[], color: string) {
-    const scope = [peak, rearPeak, near, far];
-    const scoops = [
-      [side * .84, 1.15, front - .08],
-      [side * .88, 1.06, back + .04],
-      [side * .87, 1.21, .14],
-    ];
-    const [a,b,c,d] = scope, [m,n,o] = scoops;
-    return cloth([...a,...b,...o, ...a,...o,...m, ...b,...n,...o,
-      ...m,...o,...c, ...o,...d,...c, ...o,...n,...d], color, '#502912', .15);
+  tent.position.set(3.42, terrain(3.42, -3.15), -3.15);
+  tent.scale.setScalar(.98);
+  tent.rotation.y = -.10;
+  const sail = new THREE.MeshStandardMaterial({
+    color: '#d49d5b', roughness: .94, side: THREE.DoubleSide,
+    emissive: '#c57538', emissiveIntensity: .20,
+  });
+  const canvas = new THREE.MeshStandardMaterial({ color: '#edbe7e', roughness: .94, side: THREE.DoubleSide });
+  const lining = new THREE.MeshStandardMaterial({
+    color: '#803f25', roughness: 1, side: THREE.DoubleSide, emissive: '#ad5a20', emissiveIntensity: .28,
+  });
+  const welt = new THREE.MeshStandardMaterial({ color: '#765139', roughness: .94 });
+  const front = 1.12;
+  function arch(t: number, depth: number, inner = false): [number, number, number] {
+    const taper = 1 - .12 * depth;
+    const x = (inner ? .82 : 1.43) * Math.cos(t) * taper;
+    const y = .09 + (inner ? 1.45 : 2.05) * Math.pow(Math.sin(t), .77) * taper;
+    return [x, y, front - depth * 2.66];
   }
-  tent.add(roof(-1,fl,bl,'#b89665'), roof(1,fr,br,'#aa8457'),
-    cloth([...rearPeak,...bl,...br], '#a77a49', '#b55618', .30));
-  const sillLeft = [-.67, .12, front - .02], sillRight = [.67, .12, front - .02];
-  const doorway = [0, 1.94, front + .015];
-  tent.add(
-    cloth([...peak,...fl,...sillLeft, ...peak,...sillLeft,...doorway], '#ba9260', '#aa5622', .36),
-    cloth([...peak,...doorway,...sillRight, ...peak,...sillRight,...fr], '#c39a6c', '#bc652b', .34),
-    cloth([...doorway,...sillLeft,...sillRight], '#5b2e16', '#d37734', .27),
-    cloth([...doorway,...[-.47,.13,front+.005],...[.40,.13,front+.005]], '#85421e', '#f4933d', .36),
-    cloth([
-      ...[-1.33,.075,front-.12],...[1.33,.075,front-.12],...[1.33,.075,back],
-      ...[-1.33,.075,front-.12],...[1.33,.075,back],...[-1.33,.075,back],
-    ], '#806044', '#391b0d', .11),
-  );
-  const frontHem = [peak, fl, fr];
-  tent.add(rod(frontHem[0],frontHem[1],fiber,.53), rod(frontHem[0],frontHem[2],fiber,.53),
-    rod(peak,rearPeak,fiber,.38), rod(doorway,sillLeft,fiber,.52), rod(doorway,sillRight,fiber,.52),
-    rod([0,.015,front+.015],[0,1.92,front+.015],peg,.50),
-    rod([0,.08,front-.17],[0,.08,back],peg,.47),
-    rod([-.88,1.2,front-.11],[-2.38,.035,front+.42],fiber,.16),
-    rod([.88,1.2,front-.11],[2.37,.035,front+.41],fiber,.16),
-    rod([-2.38,.00,front+.42],[-2.36,.16,front+.40],peg,.65),
-    rod([2.37,.00,front+.41],[2.35,.16,front+.39],peg,.65),
-  );
+  function strips(rows: number, cols: number, point: (u: number,v: number) => number[], material: THREE.Material) {
+    const vertices: number[] = [], indices: number[] = [];
+    for (let j=0;j<=rows;j++) for(let i=0;i<=cols;i++) vertices.push(...point(i/cols,j/rows));
+    for (let j=0;j<rows;j++) for(let i=0;i<cols;i++){
+      const k=j*(cols+1)+i;
+      indices.push(k,k+1,k+cols+1,k+1,k+cols+2,k+cols+1);
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    g.setIndex(indices);g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g,material);
+    mesh.receiveShadow=true;
+    tent.add(mesh);
+  }
+  strips(10,32,(u,v)=>{
+    const [x,y,z]=arch(u*Math.PI,v);
+    const tension = Math.sin(v*Math.PI)*Math.sin(u*Math.PI);
+    return [x*(1+.075*tension),y+.12*tension,z];
+  },sail);
+  strips(3,32,(u,v)=>{
+    const t=u*Math.PI, a=arch(t,0), b=arch(t,0,true);
+    return [THREE.MathUtils.lerp(a[0],b[0],v),THREE.MathUtils.lerp(a[1],b[1],v),front+.05*Math.sin(t)];
+  },canvas);
+  strips(4,24,(u,v)=>{
+    const p=arch(u*Math.PI,1);
+    return [p[0],.09+(p[1]-.09)*v,p[2]];
+  },lining);
+  strips(1,1,(u,v)=>[(u-.5)*2.58,.078,THREE.MathUtils.lerp(front,-1.54,v)],lining);
+  const pipe=(points:number[][],radius:number,material:THREE.Material) => {
+    const curve=new THREE.CatmullRomCurve3(points.map(q=>new THREE.Vector3(...q)));
+    tent.add(new THREE.Mesh(new THREE.TubeGeometry(curve,32,radius,7,false),material));
+  };
+  for (const v of [0,.48,1]) pipe(Array.from({length:17},(_,i)=>arch(i*Math.PI/16,v)),.021,welt);
+  pipe(Array.from({length:17},(_,i)=>{
+    const [x,y]=arch(i*Math.PI/16,0,true);return [x,y,front+.066];
+  }),.025,welt);
+  // Rolls at the edges of the doorway and a warm light over a bedroll.
+  for(const side of [-1,1]){
+    tent.add(rod([side*.75,.25,front+.10],[side*.55,.91,front+.12],canvas,1.49));
+    tent.add(rod([side*.69,.48,front+.10],[side*.66,.56,front+.12],welt,1.54));
+    tent.add(rod([side*1.18,.85,front-.15],[side*2.03,.06,front+.37],fiber,.22));
+    tent.add(rod([side*2.03,.012,front+.37],[side*2.02,.13,front+.37],peg,.63));
+  }
+  const bed = new THREE.Mesh(new THREE.CapsuleGeometry(.14,.64,7,18),new THREE.MeshStandardMaterial({color:'#788779',roughness:.96}));
+  bed.position.set(-.14,.245,-.72);bed.rotation.z=Math.PI/2;tent.add(bed);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),new THREE.MeshBasicMaterial({color:'#ffd896'}));
+  lamp.position.set(.17,1.03,.86);tent.add(lamp);
+  tent.add(rod([.17,1.12,.86],[.17,1.82,.86],welt,.22));
+  const interior = new THREE.PointLight('#ffb662',6.5,3.3,2);
+  interior.position.copy(lamp.position);
+  tent.add(interior);
   kit.add(tent);
 
   const lantern = new THREE.Group();
-  lantern.position.set(3.06, terrain(3.06, -2.8) + .06, -2.8);
+  lantern.position.set(3.06, terrain(3.06, -2.05) + .06, -2.05);
   const brass = new THREE.MeshStandardMaterial({ color: '#774c2f', metalness: .23, roughness: .58 });
   const amber = new THREE.MeshStandardMaterial({
     color: '#ffaa59', emissive: '#ff8625', emissiveIntensity: 1.25, roughness: .55,
@@ -554,7 +574,7 @@ function campfire(stones: THREE.BufferGeometry) {
   embers.frustumCulled = false;
   embers.renderOrder = 4;
   group.add(embers);
-  const light = new THREE.PointLight('#fc8b4e', 24, 7.6, 2);
+  const light = new THREE.PointLight('#ff9a57', 24, 8.1, 2);
   light.position.set(0, .90, .08);
   group.add(light);
 

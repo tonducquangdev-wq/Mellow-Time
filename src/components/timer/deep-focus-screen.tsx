@@ -100,8 +100,8 @@ function FocusTimer({ width, stacked, short, actionRef, onAction }: {
   const percent = Math.min(100, Math.max(0, progress * 100));
   const phase = TIMER_MODES.find(({ id }) => id === mode)?.label;
   const fontSize = stacked
-    ? Math.min(short ? 54 : 88, width * 0.20)
-    : Math.min(short ? 65 : 104, width * 0.088);
+    ? Math.min(short ? 50 : 75, width * 0.18)
+    : Math.min(short ? 58 : 80, width * 0.071);
   const clockSize = clock.length > 5 ? fontSize * 0.79 : fontSize;
   const timerLabel = isRunning ? 'Tạm dừng' : percent > 0 ? 'Tiếp tục' : 'Bắt đầu';
 

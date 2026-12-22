@@ -157,7 +157,7 @@ export default function CampfireScene({ composition = 'center' }: { composition?
       if (!calm) parallax.lerp(desired, 0.075);
       else parallax.set(0, 0);
       const sway = calm ? 0 : Math.sin(time * 0.21) * 0.14;
-      camera.position.set(7 + sway + parallax.x * 0.7, 4.0 + parallax.y * 0.34, 13.3);
+      camera.position.set(7.15 + sway + parallax.x * 0.7, 4.30 + parallax.y * 0.34, 14.30);
       camera.lookAt(target);
       environment.update(time);
       people.update(time);
@@ -170,7 +170,7 @@ export default function CampfireScene({ composition = 'center' }: { composition?
       if (!width || !height) return;
       const stacked = layout.current === 'stacked';
       const narrow = width / height < 0.68;
-      camera.fov = stacked ? (narrow ? 48 : 42) : 34;
+      camera.fov = stacked ? (narrow ? 48 : 44) : 39;
       skyMoon.position.set(stacked ? -5.9 : -3.9, stacked ? 11.4 : 7.7, -32);
       const dpr = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(2_150_000 / (width * height)));
       renderer.setPixelRatio(dpr);
