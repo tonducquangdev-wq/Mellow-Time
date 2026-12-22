@@ -5,7 +5,7 @@ Không gian tập trung: đồng hồ Pomodoro, âm nền nhiều lớp và danh
 ## Features
 
 - Pomodoro có phiên tập trung, nghỉ ngắn và nghỉ dài; tùy chỉnh thời lượng và chuông.
-- Trộn 9 âm nền cùng lúc, lưu bộ phối có tên và phát lại đúng mức âm lượng từng lớp.
+- Trộn nhạc và âm nền cùng lúc, lưu bộ phối có tên và phát lại đúng mức âm lượng từng lớp.
 - Danh sách công việc, chọn nhiệm vụ cho phiên tập trung và thống kê 7 ngày.
 - Cài như app từ trình duyệt, dùng các chức năng chính ngoại tuyến sau lần mở đầu có mạng.
 - Sao lưu JSON cục bộ để chuyển công việc, cài đặt và lịch sử sang trình duyệt hoặc URL khác.
@@ -71,7 +71,7 @@ Công việc, việc đang chọn và cài đặt Pomodoro được lưu tự đ
 
 Bật **Âm thanh hoàn thành** trong Cài đặt để nghe chuông khi kết thúc phiên tập trung hoặc phiên nghỉ. Dùng **Nghe thử** để kiểm tra âm lượng. Chuông không phải thông báo hệ điều hành và không kêu khi ứng dụng ở nền; đồng hồ vẫn tạm dừng khi rời ứng dụng như trước.
 
-Mục **Âm thanh** có chín âm nền tổng hợp. Bật nhiều lớp cùng lúc, chỉnh âm lượng riêng từng lớp, hoặc chọn **Tắt tất cả**. Bấm **Lưu bộ phối** để giữ các âm đang phát và âm lượng của chúng, rồi bấm tên bộ phối để thay bộ đang phát. Bộ phối và mức âm lưu trên thiết bị, có trong tệp sao lưu JSON. App không tự phát khi mở lại và âm nền vẫn dừng khi rời ứng dụng. Các tệp âm thanh đóng gói sẵn, được tạo bởi `scripts/generate-audio.py`; app không cần quyền micro để phát âm nền hay chuông.
+Mục **Âm thanh** chia thành **Nhạc thư giãn** (piano, guitar, lo-fi và ambient) và **Âm nền** (chín lớp, gồm lửa trại và dế đêm đã làm lại). Hai nhóm có thể phát cùng nhau. Bật nhiều lớp cùng lúc, chỉnh âm lượng riêng từng lớp, hoặc chọn **Tắt tất cả**. Bấm **Lưu bộ phối** để giữ các âm đang phát và âm lượng của chúng, rồi bấm tên bộ phối để thay bộ đang phát. Bộ phối và mức âm lưu trên thiết bị, có trong tệp sao lưu JSON. App không tự phát khi mở lại và âm nền vẫn dừng khi rời ứng dụng. Các tệp âm thanh đóng gói sẵn, được tổng hợp riêng cho dự án, không tải từ dịch vụ nhạc; app không cần quyền micro để phát âm nền hay chuông. Để tái tạo, chạy lần lượt `scripts/generate-audio.py`, `scripts/generate-nature-refresh.py` và `scripts/generate-music.py` bằng Python có NumPy và FFmpeg.
 
 ## Cài Mellow Time từ bản web (PWA)
 

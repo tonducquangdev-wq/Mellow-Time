@@ -9,6 +9,10 @@ import { calculateMixGains, type AmbientLayer } from './ambient-mix';
 import { createAmbientMixer } from './ambient-player';
 
 const sources: Record<string, number> = {
+  'sound-piano': require('@/assets/audio/piano.mp3'),
+  'sound-guitar': require('@/assets/audio/guitar.mp3'),
+  'sound-lofi': require('@/assets/audio/lofi.mp3'),
+  'sound-ambient': require('@/assets/audio/ambient.mp3'),
   'sound-rain': require('@/assets/audio/rain.mp3'),
   'sound-forest': require('@/assets/audio/forest.mp3'),
   'sound-ocean': require('@/assets/audio/ocean.mp3'),

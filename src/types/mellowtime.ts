@@ -19,6 +19,8 @@ export interface Task {
 }
 
 export interface AmbientSound {
+  /** Untagged sounds are ambient effects; both kinds can play together. */
+  category?: 'music';
   id: string;
   name: string;
   description: string;

@@ -48,7 +48,7 @@ export default function MixPresets({ playingCount }: { playingCount: number }) {
           </Pressable>
         )}
       </View>
-      {!editing && !presets.length && <Text style={styles.note}>Bật âm nền để lưu cách phối của bạn.</Text>}
+      {!editing && !presets.length && <Text style={styles.note}>Bật nhạc hoặc âm nền để lưu bộ phối.</Text>}
       {editing && (
         <View style={styles.form}>
           <TextInput value={name} onChangeText={setName} style={styles.input}

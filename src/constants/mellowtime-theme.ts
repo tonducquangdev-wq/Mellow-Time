@@ -109,6 +109,10 @@ export const SAMPLE_TASKS: Task[] = [
 ];
 
 export const AMBIENT_SOUNDS: AmbientSound[] = [
+  { id: 'sound-piano', category: 'music', name: 'Piano thư giãn', description: 'Piano nhẹ, nhịp chậm', icon: 'music.note', playing: false, volume: 38 },
+  { id: 'sound-guitar', category: 'music', name: 'Guitar mộc', description: 'Dây nylon ấm và mềm', icon: 'music.note', playing: false, volume: 36 },
+  { id: 'sound-lofi', category: 'music', name: 'Lo-fi êm', description: 'Nhịp chậm, hợp để đọc sách', icon: 'music.note', playing: false, volume: 34 },
+  { id: 'sound-ambient', category: 'music', name: 'Ambient mây', description: 'Hợp âm nền trôi chậm', icon: 'music.note', playing: false, volume: 32 },
   {
     id: 'sound-rain',
     name: 'Mưa nhẹ',
@@ -136,7 +140,7 @@ export const AMBIENT_SOUNDS: AmbientSound[] = [
   {
     id: 'sound-fireplace',
     name: 'Lửa trại',
-    description: 'Tiếng củi cháy lách tách ấm áp',
+    description: 'Củi cháy ấm, lách tách nhẹ',
     icon: 'flame.fill',
     playing: false,
     volume: 35,
@@ -146,5 +150,5 @@ export const AMBIENT_SOUNDS: AmbientSound[] = [
   { id: 'sound-wind', name: 'Gió nhẹ', description: 'Gió thổi đều qua tán lá', icon: 'wind', playing: false, volume: 35 },
   { id: 'sound-thunder', name: 'Mưa giông xa', description: 'Mưa rào và tiếng sấm nhẹ xa xa', icon: 'cloud.bolt.rain.fill', playing: false, volume: 30 },
   { id: 'sound-brown', name: 'Tiếng ồn nâu', description: 'Âm trầm đều, ít chói tai', icon: 'waveform.path', playing: false, volume: 30 },
-  { id: 'sound-night', name: 'Dế đêm', description: 'Tiếng dế nhỏ trong đêm yên', icon: 'moon.stars.fill', playing: false, volume: 35 },
+  { id: 'sound-night', name: 'Dế đêm', description: 'Dế xa trong đêm yên', icon: 'moon.stars.fill', playing: false, volume: 35 },
 ];

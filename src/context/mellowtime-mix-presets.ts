@@ -2,7 +2,7 @@ import type { AmbientSound, MixLevel, MixPreset } from '@/types/mellowtime';
 
 export const MAX_MIX_PRESETS = 12;
 export const MAX_MIX_NAME_LENGTH = 32;
-const MAX_MIX_LAYERS = 9;
+const MAX_MIX_LAYERS = 13;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
