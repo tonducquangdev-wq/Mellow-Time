@@ -1,143 +1,244 @@
-import { Asset } from 'expo-asset';
 import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
 
-import CampfireFallback from './campfire-fallback.web';
+import CampfireArt from './campfire-art.web';
+import { createCampCharacters } from './camp-characters.web';
+import { createCampEnvironment } from './camp-environment.web';
 import type { CampfireComposition } from './campfire-drawing.web';
 
-const sceneAsset = require('@/assets/images/campfire-dog.webp');
-// Fractional coordinates in the supplied artwork for the flame and the coals.
-const flame = { x: 0.516, y: 0.785 };
-const sparks = Array.from({ length: 20 }, (_, i) => ({
-  phase: (i * 0.6180339) % 1,
-  x: Math.sin(i * 23.93),
-  speed: 0.18 + ((i * 13) % 17) * 0.011,
-  size: 0.6 + ((i * 7) % 9) * 0.13,
-}));
+function addSky(scene: THREE.Scene) {
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.81, 24, 16),
+    new THREE.MeshBasicMaterial({ color: 0xffdf9d, fog: false }),
+  );
+  moon.position.set(-7, 7, -30);
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = glowCanvas.height = 64;
+  const glowCtx = glowCanvas.getContext('2d');
+  if (glowCtx) {
+    const halo = glowCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    halo.addColorStop(0, 'rgba(253,218,169,.35)');
+    halo.addColorStop(.32, 'rgba(221,211,168,.16)');
+    halo.addColorStop(1, 'rgba(202,207,177,0)');
+    glowCtx.fillStyle = halo;
+    glowCtx.fillRect(0, 0, 64, 64);
+    const map = new THREE.CanvasTexture(glowCanvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map, fog: false, transparent: true, depthWrite: false,
+    }));
+    sprite.position.copy(moon.position);
+    sprite.scale.setScalar(6.5);
+    scene.add(sprite);
+  }
+  scene.add(moon);
+
+  // Set a seed so orientation changes do not reshuffle the night sky.
+  let seed = 71;
+  function rand() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  const coords = new Float32Array(180 * 3);
+  for (let i = 0; i < coords.length; i += 3) {
+    coords[i] = rand() * 110 - 66;
+    coords[i + 1] = 7 + rand() * 32;
+    coords[i + 2] = -36 - rand() * 40;
+  }
+  const stars = new THREE.BufferGeometry();
+  stars.setAttribute('position', new THREE.BufferAttribute(coords, 3));
+  scene.add(new THREE.Points(stars, new THREE.PointsMaterial({
+    color: 0xa5bdba, size: 1.7, sizeAttenuation: false, fog: false,
+    transparent: true, opacity: 0.58, depthWrite: false,
+  })));
+}
+
+function releaseScene(scene: THREE.Scene) {
+  const materials = new Set<THREE.Material>();
+  const geometries = new Set<THREE.BufferGeometry>();
+  const textures = new Set<THREE.Texture>();
+  scene.traverse((node) => {
+    const shape = node as THREE.Mesh;
+    if (shape.geometry) geometries.add(shape.geometry);
+    if (shape.material) {
+      for (const material of [shape.material].flat()) {
+        materials.add(material);
+        for (const value of Object.values(material)) if (value instanceof THREE.Texture) textures.add(value);
+      }
+    }
+    if (node instanceof THREE.InstancedMesh || node instanceof THREE.BatchedMesh) node.dispose();
+    if (node instanceof THREE.Light) node.dispose();
+  });
+  for (const g of geometries) g.dispose();
+  for (const t of textures) t.dispose();
+  for (const m of materials) m.dispose();
+}
 
 export default function CampfireScene({ composition = 'center' }: { composition?: CampfireComposition }) {
-  const stage = useRef<HTMLDivElement>(null);
-  const photo = useRef<HTMLImageElement>(null);
-  const layer = useRef<HTMLCanvasElement>(null);
-  const [loaded, setLoaded] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const layout = useRef(composition);
   const [failed, setFailed] = useState(false);
-  const stacked = composition === 'stacked';
-  const imageX = stacked ? 0.84 : 0.55;
-  const imageY = stacked ? 0.62 : 0.55;
+  const refreshLayout = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    const host = stage.current;
-    const img = photo.current;
-    const canvas = layer.current;
-    const ctx = canvas?.getContext('2d');
-    if (!loaded || !host || !img || !canvas || !ctx || !img.naturalWidth) return;
+    layout.current = composition;
+    refreshLayout.current?.();
+  }, [composition]);
 
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let raf = 0;
-    let lastFrame = 0;
+  useEffect(() => {
+    const mount = host.current;
+    if (!mount || failed) return;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true, alpha: true, powerPreference: 'low-power',
+      });
+    } catch {
+      const fallbackFrame = window.requestAnimationFrame(() => setFailed(true));
+      return () => window.cancelAnimationFrame(fallbackFrame);
+    }
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    const canvas = renderer.domElement;
+    canvas.style.display = 'block';
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x152e32, 0.039);
+    const camera = new THREE.PerspectiveCamera(37, 1, 0.2, 100);
+    const moon = new THREE.DirectionalLight(0xa4cde3, 1.12);
+    moon.position.set(-10, 14, 5);
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(512, 512);
+    moon.shadow.camera.left = moon.shadow.camera.bottom = -11;
+    moon.shadow.camera.right = moon.shadow.camera.top = 11;
+    moon.shadow.normalBias = 0.04;
+    moon.shadow.bias = -0.00015;
+    scene.add(moon, new THREE.HemisphereLight(0xa1bfcc, 0x394130, 1.22));
+    let environment: ReturnType<typeof createCampEnvironment>;
+    let people: ReturnType<typeof createCampCharacters>;
+    try {
+      addSky(scene);
+      environment = createCampEnvironment();
+      scene.add(environment.group);
+      people = createCampCharacters();
+      scene.add(people.group);
+    } catch {
+      releaseScene(scene);
+      renderer.dispose();
+      renderer.forceContextLoss();
+      const fallbackFrame = window.requestAnimationFrame(() => setFailed(true));
+      return () => window.cancelAnimationFrame(fallbackFrame);
+    }
+
+    // Geometry is rendered only when this workspace is open and visible.
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const target = new THREE.Vector3(0.85, 1.1, 0);
+    const desired = new THREE.Vector2();
+    const parallax = new THREE.Vector2();
+    let width = 0;
+    let height = 0;
+    let frame = 0;
+    let previous = 0;
     let elapsed = 0;
-    let radius = 0;
-    let dpr = 1;
-    const color = ['#ffe3a0', '#ffb963', '#ffc078'];
-
-    function paint(t: number) {
-      if (!radius || !canvas || !ctx) return;
-      ctx.clearRect(0, 0, radius * 2, radius * 2);
-      const flicker = 0.66 + 0.16 * Math.sin(4.1 * t) + 0.08 * Math.sin(8.3 * t);
-      const base = radius * 1.35;
-      const glow = ctx.createRadialGradient(radius, base, 0, radius, base, radius * 0.63);
-      glow.addColorStop(0, `rgba(255,181,91,${0.31 * flicker})`);
-      glow.addColorStop(0.37, `rgba(255,123,46,${0.21 * flicker})`);
-      glow.addColorStop(1, 'rgba(255,93,28,0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, radius * 2, radius * 2);
-
-      for (const [i, spark] of sparks.entries()) {
-        const progress = (t * spark.speed + spark.phase) % 1;
-        const alpha = Math.sin(Math.PI * progress) ** 2 * 0.69;
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = color[i % color.length];
-        ctx.beginPath();
-        ctx.arc(
-          radius + spark.x * radius * (0.18 + progress * 0.28) + Math.sin(t * 0.9 + i) * radius * 0.055,
-          base - progress * radius * 1.24,
-          spark.size * (0.56 + radius / 210) * (1 - progress * 0.57),
-          0, Math.PI * 2,
-        );
-        ctx.fill();
+    let lost = false;
+    function render(time: number) {
+      if (lost || !width || !height) return;
+      const calm = reducedMotion.matches;
+      if (!calm) parallax.lerp(desired, 0.075);
+      else parallax.set(0, 0);
+      const sway = calm ? 0 : Math.sin(time * 0.21) * 0.14;
+      camera.position.set(7 + sway + parallax.x * 0.7, 4.0 + parallax.y * 0.34, 13.3);
+      camera.lookAt(target);
+      environment.update(time);
+      people.update(time);
+      renderer.render(scene, camera);
+    }
+    function measure() {
+      if (lost || !mount) return;
+      width = mount.clientWidth;
+      height = mount.clientHeight;
+      if (!width || !height) return;
+      const stacked = layout.current === 'stacked';
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(2_150_000 / (width * height)));
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(width, height, false);
+      // Shift the stage to the right/below without cropping the forest around it.
+      camera.setViewOffset(width, height, width * (stacked ? -0.02 : -0.17), height * (stacked ? -0.17 : -0.05), width, height);
+      renderer.shadowMap.needsUpdate = true;
+      render(reducedMotion.matches ? 2.4 : elapsed);
+    }
+    function tick(time: number) {
+      if (lost) return;
+      if (!previous || time - previous >= 31) {
+        elapsed += previous ? Math.min(time - previous, 100) / 1000 : 0;
+        previous = time;
+        render(elapsed);
       }
-      ctx.globalAlpha = 1;
-    }
-
-    function resize() {
-      if (!img || !canvas || !ctx) return;
-      const w = img.offsetWidth;
-      const h = img.offsetHeight;
-      if (!w || !h) return;
-      const short = !stacked && w / h > 2.45;
-      const horizontal = short ? 1 : imageX;
-      const vertical = short ? 0.5 : imageY;
-      const scale = (short ? Math.min : Math.max)(w / img.naturalWidth, h / img.naturalHeight);
-      img.style.objectFit = short ? 'contain' : 'cover';
-      img.style.objectPosition = `${horizontal * 100}% ${vertical * 100}%`;
-      const artWidth = img.naturalWidth * scale;
-      const artHeight = img.naturalHeight * scale;
-      const anchorX = img.offsetLeft + (w - artWidth) * horizontal + flame.x * artWidth;
-      const anchorY = img.offsetTop + (h - artHeight) * vertical + flame.y * artHeight;
-      radius = Math.min(176, Math.max(85, artWidth * 0.12));
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.ceil(radius * 2 * dpr);
-      canvas.height = Math.ceil(radius * 2 * dpr);
-      canvas.style.left = `${anchorX - radius}px`;
-      canvas.style.top = `${anchorY - radius * 1.35}px`;
-      canvas.style.width = `${radius * 2}px`;
-      canvas.style.height = `${radius * 2}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      paint(motion.matches ? 2.1 : elapsed);
-    }
-    function tick(now: number) {
-      if (lastFrame) elapsed += Math.min(now - lastFrame, 64) / 1000;
-      lastFrame = now;
-      paint(elapsed);
-      raf = window.requestAnimationFrame(tick);
+      frame = window.requestAnimationFrame(tick);
     }
     function sync() {
-      window.cancelAnimationFrame(raf);
-      lastFrame = 0;
-      if (document.hidden) return;
-      if (motion.matches) paint(2.1);
-      else raf = window.requestAnimationFrame(tick);
+      window.cancelAnimationFrame(frame);
+      previous = 0;
+      if (document.hidden || lost) return;
+      if (reducedMotion.matches) render(2.4);
+      else frame = window.requestAnimationFrame(tick);
+    }
+    function move(event: PointerEvent) {
+      if (reducedMotion.matches || !width || !height || !mount) return;
+      const bounds = mount.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) / width;
+      const y = (event.clientY - bounds.top) / height;
+      if (x < 0 || y < 0 || x > 1 || y > 1) desired.set(0, 0);
+      else desired.set((x - 0.5) * 2, (0.5 - y) * 2);
+    }
+    function contextLost(event: Event) {
+      event.preventDefault();
+      lost = true;
+      window.cancelAnimationFrame(frame);
+      setFailed(true);
     }
 
-    resize();
-    sync();
-    const observer = new ResizeObserver(resize);
-    observer.observe(host);
+    mount.appendChild(canvas);
+    refreshLayout.current = measure;
+    const observer = new ResizeObserver(measure);
+    observer.observe(mount);
+    canvas.addEventListener('webglcontextlost', contextLost);
     document.addEventListener('visibilitychange', sync);
-    motion.addEventListener('change', sync);
+    window.addEventListener('pointermove', move, { passive: true });
+    reducedMotion.addEventListener('change', sync);
+    measure();
+    sync();
+
     return () => {
+      refreshLayout.current = null;
       observer.disconnect();
-      window.cancelAnimationFrame(raf);
+      window.cancelAnimationFrame(frame);
+      canvas.removeEventListener('webglcontextlost', contextLost);
       document.removeEventListener('visibilitychange', sync);
-      motion.removeEventListener('change', sync);
+      window.removeEventListener('pointermove', move);
+      reducedMotion.removeEventListener('change', sync);
+      releaseScene(scene);
+      renderer.dispose();
+      if (!lost) renderer.forceContextLoss();
+      canvas.remove();
     };
-  }, [loaded, imageX, imageY, stacked]);
+  }, [failed]);
 
-  if (failed) return <CampfireFallback composition={composition} />;
-
+  if (failed) return <CampfireArt composition={composition} />;
   return (
-    <div ref={stage} data-mellow-campfire-art="" style={{ position: 'absolute', inset: 0, overflow: 'hidden', backgroundColor: '#0a171c' }}>
-      {/* Static high-detail art; only the small glow/ember layer is repainted. */}
-      <img ref={photo} src={Asset.fromModule(sceneAsset).uri}
-        alt="Một người nướng kẹo bên lửa trại và một chú chó nhỏ cuộn tròn ngủ cạnh chân."
-        onLoad={() => setLoaded(true)} onError={() => setFailed(true)}
-        style={{
-          position: 'absolute', left: 0, top: stacked ? '23%' : 0, width: '100%',
-          height: stacked ? '77%' : '100%', objectFit: 'cover', objectPosition: `${imageX * 100}% ${imageY * 100}%`,
-        }} />
-      <canvas ref={layer} aria-hidden="true" style={{ position: 'absolute', pointerEvents: 'none', mixBlendMode: 'screen' }} />
-      <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: stacked
-        ? 'linear-gradient(180deg,#0a171c 0%,#0a171c 23%,rgba(10,23,28,.72) 32%,transparent 50%)'
-        : 'linear-gradient(90deg,rgba(7,19,23,.83) 0%,rgba(8,21,24,.68) 28%,rgba(10,22,24,.21) 46%,transparent 63%)' }} />
+    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: 'linear-gradient(180deg,#081c29 0%,#1a3236 58%,#152826 100%)' }}>
+      <div ref={host} data-mellow-forest="3d" role="img"
+        aria-label="Rừng đêm 3D, với lửa trại, một bạn đang nướng kẹo và chú chó ngủ cạnh bên."
+        style={{ position: 'absolute', inset: 0 }} />
+      <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: composition === 'stacked'
+        ? 'linear-gradient(180deg,#071719db 0%,#0a1a1fc0 18%,#08171938 40%,transparent 62%)'
+        : 'linear-gradient(90deg,#071719e5 0%,#081a1baa 29%,#091c2125 48%,transparent 63%)' }} />
     </div>
   );
 }
