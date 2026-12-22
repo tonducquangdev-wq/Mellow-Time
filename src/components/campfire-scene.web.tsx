@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 
-import { createCampfire } from './campfire-drawing.web';
+import { createCampfire, type CampfireComposition } from './campfire-drawing.web';
 
-export default function CampfireScene() {
+export default function CampfireScene({ composition = 'center' }: { composition?: CampfireComposition }) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -10,7 +10,7 @@ export default function CampfireScene() {
     const ctx = element?.getContext('2d', { alpha: false });
     if (!element || !ctx) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const draw = createCampfire(ctx);
+    const draw = createCampfire(ctx, composition);
     let width = 0;
     let height = 0;
     let frame = 0;
@@ -57,7 +57,7 @@ export default function CampfireScene() {
       motion.removeEventListener('change', sync);
       window.cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [composition]);
 
   return (
     <canvas

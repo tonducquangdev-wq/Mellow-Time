@@ -130,7 +130,9 @@ function fireFrames(t: number) {
   return list;
 }
 
-export function createCampfire(ctx: CanvasRenderingContext2D) {
+export type CampfireComposition = 'center' | 'side' | 'stacked';
+
+export function createCampfire(ctx: CanvasRenderingContext2D, composition: CampfireComposition = 'center') {
   const meshes = staticObjects();
   const view = unit([.27,.45,1]);
   const right = unit(cross([0,1,0],view));
@@ -148,15 +150,18 @@ export function createCampfire(ctx: CanvasRenderingContext2D) {
   }
 
   return function draw(w: number, h: number, t: number) {
-    const s = Math.min(w/7.7,h/3.95);
-    const centerX=w*.46, centerY=h*.73;
+    const side = composition === 'side';
+    const stacked = composition === 'stacked';
+    const s = Math.min(w * (side ? .66 : 1) / 7.7, h * (stacked ? .71 : 1) / 3.95);
+    const centerX = w * (side ? .615 : .46);
+    const centerY = h * (stacked ? .80 : .73);
     const project = (p: Point): Point2 => [centerX+dot(p,right)*s,centerY-dot(p,up)*s];
     const sky=ctx.createLinearGradient(0,0,0,h);
     sky.addColorStop(0,'#0b1c23');
     sky.addColorStop(.49,'#1c3834');
     sky.addColorStop(1,'#0d201e');
     ctx.fillStyle=sky; ctx.fillRect(0,0,w,h);
-    const moonX=w*.76, moonY=h*.19, moonR=Math.max(9,s*.29);
+    const moonX=w*(side ? .84 : .76), moonY=h*(stacked ? .42 : .19), moonR=Math.max(9,s*.29);
     const moonHalo=ctx.createRadialGradient(moonX,moonY,2,moonX,moonY,moonR*4.7);
     moonHalo.addColorStop(0,'#b9c6a944'); moonHalo.addColorStop(1,'#aabea300');
     ctx.fillStyle=moonHalo; ctx.fillRect(0,0,w,h);
@@ -166,7 +171,7 @@ export function createCampfire(ctx: CanvasRenderingContext2D) {
       ctx.beginPath();ctx.arc(x*w,y*h*.5,.45+r*Math.min(s*.013,1.15),0,tau);ctx.fill();
     }
     // Terrain and two rows of evergreen silhouettes behind the clearing.
-    const baseline=h*.57;
+    const baseline=h*(stacked ? .68 : .57);
     for(let layer=0;layer<2;layer++){
       const color=['#203d35','#142d29'][layer];
       const base=baseline+layer*h*.087;
@@ -212,6 +217,15 @@ export function createCampfire(ctx: CanvasRenderingContext2D) {
       const pos=project([(n(i+917)-.5)*.48+life*.49,.4+life*2.07,(n(i+960)-.5)*.71]);
       ctx.fillStyle=`rgba(255,${145+Math.round(n(i+991)*70)},92,${(1-life)*.76})`;
       ctx.beginPath();ctx.arc(...pos,.45+(1-life)*s*.025,0,tau);ctx.fill();
+    }
+    if (side || stacked) {
+      const shade = side ? ctx.createLinearGradient(0, 0, w * .57, 0)
+        : ctx.createLinearGradient(0, 0, 0, h * .51);
+      shade.addColorStop(0, '#071719ed');
+      shade.addColorStop(.59, '#091a1bd9');
+      shade.addColorStop(1, '#0c211d00');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, w, h);
     }
   };
 }

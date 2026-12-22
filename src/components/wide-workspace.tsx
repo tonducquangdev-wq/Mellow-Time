@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { SymbolView } from 'expo-symbols';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -8,6 +9,7 @@ import RightPanel from '@/components/right-panel';
 import LeftPanel from '@/components/timer/left-panel';
 import { GMColors, GMRadii, GMSpacing } from '@/constants/mellowtime-theme';
 import { useMellowTimeSelector } from '@/context/mellowtime-context';
+import { usePomodoro } from '@/hooks/use-pomodoro';
 
 const CampfireScene = lazy(() => import('./campfire-scene'));
 
@@ -39,6 +41,9 @@ export default function WideWorkspace({ width, height, stacked }: { width: numbe
           <Text style={[styles.buttonLabel, deep && styles.buttonActiveLabel]}>{deep ? 'Thoát tập trung sâu' : 'Tập trung sâu'}</Text>
         </Pressable>
       </View>
+      {deep ? (
+        <DeepCampfire stacked={stacked} tight={tight} />
+      ) : (
       <View style={[styles.body, stacked && styles.stacked]}>
         {stacked ? (
           <View style={styles.stackedTimer}>
@@ -52,32 +57,48 @@ export default function WideWorkspace({ width, height, stacked }: { width: numbe
           </View>
         )}
         <View style={styles.tools}>
-          {deep ? <DeepCampfire /> : <RightPanel />}
+          <RightPanel />
         </View>
       </View>
+      )}
     </View>
   );
 }
 
-function DeepCampfire() {
+function DeepCampfire({ stacked, tight }: { stacked: boolean; tight: boolean }) {
   const { ambientError, pendingSounds, toggleAmbient } = useMellowTimeAudio();
   const fire = useMellowTimeSelector((state) => state.sounds.find(sound => sound.id === 'sound-fireplace')?.playing ?? false);
+  const taskTitle = useMellowTimeSelector((state) => state.tasks.find(task => task.id === state.activeTaskId)?.title);
+  const { clock, isRunning, progress, toggle } = usePomodoro();
   const loading = pendingSounds.includes('sound-fireplace');
+  const audioLabel = loading ? 'Hủy tải' : fire ? 'Tắt tiếng lửa' : 'Bật tiếng lửa';
+  const timerLabel = isRunning ? 'Tạm dừng' : progress > 0 ? 'Tiếp tục' : 'Bắt đầu';
+  const speaker = fire
+    ? { ios: 'speaker.wave.2.fill', android: 'volume_up', web: 'volume_up' } as const
+    : { ios: 'speaker.slash.fill', android: 'volume_off', web: 'volume_off' } as const;
   return (
     <GlassPanel style={styles.camp}>
-      <View style={styles.scene}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <Suspense fallback={<View style={styles.sceneLoading}><Text style={styles.sceneHint}>Đang dựng cảnh lửa trại…</Text></View>}>
-          <CampfireScene />
+          <CampfireScene composition={stacked ? 'stacked' : 'side'} />
         </Suspense>
-        <View pointerEvents="none" style={styles.campTitle}>
-          <Text style={styles.campTitleText} accessibilityRole="header">Đêm bên lửa trại</Text>
-        </View>
       </View>
-      <View style={styles.campFooter}>
+      <View style={[styles.deepTimer, stacked && styles.deepTimerStacked, tight && styles.deepTimerTight]}>
+        <Text numberOfLines={1} accessibilityLabel={`Thời gian còn lại ${clock}`}
+          style={[styles.deepClock, stacked && styles.deepClockStacked, tight && styles.deepClockTight,
+            clock.length > 5 && (stacked || tight) && styles.deepClockLong]}>{clock}</Text>
+        {!!taskTitle && <Text style={styles.deepTask} numberOfLines={2}>{taskTitle}</Text>}
+        <Pressable accessibilityRole="button" onPress={toggle}
+          style={({ pressed }) => [styles.deepAction, pressed && styles.pressed]}>
+          <Text style={styles.deepActionLabel}>{timerLabel}</Text>
+        </Pressable>
+      </View>
+      <View pointerEvents="box-none" style={styles.sceneAudio}>
         {ambientError && <Text accessibilityLiveRegion="polite" style={styles.campError}>Không phát được {ambientError}.</Text>}
-        <Pressable accessibilityRole="button" aria-pressed={fire} aria-busy={loading}
-          onPress={() => toggleAmbient('sound-fireplace')} style={({ pressed }) => [styles.button, fire && styles.buttonActive, pressed && styles.pressed]}>
-          <Text style={[styles.buttonLabel, fire && styles.buttonActiveLabel]}>{loading ? 'Hủy tải' : fire ? 'Tắt tiếng lửa' : 'Bật tiếng lửa'}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={audioLabel} aria-pressed={fire} aria-busy={loading}
+          onPress={() => toggleAmbient('sound-fireplace')}
+          style={({ pressed }) => [styles.speaker, fire && styles.buttonActive, pressed && styles.pressed]}>
+          <SymbolView name={speaker} size={20} tintColor={fire ? GMColors.onAccent : GMColors.text} />
         </Pressable>
       </View>
     </GlassPanel>
@@ -103,12 +124,20 @@ const styles = StyleSheet.create({
   buttonActive: { backgroundColor: GMColors.accent, borderColor: GMColors.accent },
   buttonActiveLabel: { color: GMColors.onAccent },
   pressed: { opacity: 0.73 },
-  camp: { flex: 1, backgroundColor: '#101c1a', minHeight: 0 },
-  scene: { flex: 1, minHeight: 0 },
+  camp: { flex: 1, backgroundColor: '#101c1a', minHeight: 0, borderColor: GMColors.borderSoft },
   sceneLoading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   sceneHint: { color: GMColors.textSecondary },
-  campTitle: { position: 'absolute', left: 16, top: 14, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 12, backgroundColor: 'rgba(10,23,22,0.77)' },
-  campTitleText: { color: GMColors.text, fontSize: 15, fontWeight: '700' },
-  campFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, padding: 7, borderTopWidth: 1, borderColor: GMColors.borderSoft },
-  campError: { flex: 1, minWidth: 0, color: GMColors.textSecondary, fontSize: 12 },
+  deepTimer: { flex: 1, width: '38%', maxWidth: 475, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  deepTimerStacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', maxWidth: '100%', paddingTop: 25, paddingBottom: 10 },
+  deepTimerTight: { gap: 8 },
+  deepClock: { fontSize: 78, letterSpacing: -3, color: GMColors.text, fontWeight: '800', fontVariant: ['tabular-nums'], lineHeight: 85, maxWidth: '100%' },
+  deepClockStacked: { fontSize: 62, lineHeight: 68 },
+  deepClockTight: { fontSize: 54, lineHeight: 60 },
+  deepClockLong: { fontSize: 48, lineHeight: 54 },
+  deepTask: { fontSize: 15, textAlign: 'center', color: '#c7d3c7' },
+  deepAction: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22, minWidth: 128, minHeight: 44, backgroundColor: GMColors.accent, borderRadius: GMRadii.pill },
+  deepActionLabel: { color: GMColors.onAccent, fontSize: 14, fontWeight: '800' },
+  sceneAudio: { position: 'absolute', bottom: 13, right: 13, left: 13, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8 },
+  speaker: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center', borderColor: GMColors.border, borderWidth: 1, backgroundColor: 'rgba(9,24,24,0.83)' },
+  campError: { color: GMColors.text, backgroundColor: '#142420', borderRadius: 10, padding: 8, fontSize: 12, flexShrink: 1 },
 });
