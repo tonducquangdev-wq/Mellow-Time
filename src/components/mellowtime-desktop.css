@@ -1,0 +1,183 @@
+/* These styles only apply to the desktop workspace; touch and narrow layouts
+   do not mount its extra UI or set the desktop styling markers. */
+[data-desktop-workspace] {
+  --workspace-text: #f4f0e4;
+  --workspace-muted: #b9c7bc;
+  --workspace-accent: #d5c7a1;
+}
+
+[data-desktop-header] {
+  min-height: 62px;
+  padding-inline: clamp(24px, 3.15vw, 64px);
+  border-bottom: 1px solid rgb(223 240 222 / 9%);
+  background: rgb(13 28 24 / 42%);
+}
+
+[data-desktop-stage] {
+  width: min(100%, 1300px);
+  align-self: center;
+  gap: clamp(13px, 2.15vh, 23px);
+}
+
+[data-desktop-intro] {
+  display: flex;
+  flex-direction: row;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+[data-desktop-title] {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(32px, 3.7vw, 56px);
+  line-height: 1.06;
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  color: var(--workspace-text);
+}
+
+[data-desktop-kicker] {
+  color: var(--workspace-accent);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.20em;
+  line-height: 1.5;
+}
+
+[data-desktop-stats] {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  padding-block: 5px;
+}
+
+[data-desktop-stat] {
+  padding-inline-start: 15px;
+  border-inline-start: 1px solid rgb(213 199 161 / 28%);
+  gap: 1px;
+}
+
+[data-desktop-stat-value] {
+  color: var(--workspace-text);
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-desktop-small] {
+  color: var(--workspace-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+[data-desktop-grid] {
+  display: grid;
+  grid-template-columns: minmax(350px, 0.88fr) minmax(0, 1.18fr);
+  align-items: stretch;
+  gap: clamp(13px, 1.65vw, 24px);
+}
+
+[data-desktop-card] {
+  isolation: isolate;
+  min-width: 0;
+  position: relative;
+  border: 1px solid rgb(221 237 222 / 19%);
+  border-radius: 27px;
+  box-shadow: 0 16px 36px rgb(8 21 16 / 25%);
+  color: var(--workspace-text);
+}
+
+[data-desktop-card="timer"] {
+  padding: clamp(15px, 2.65vh, 26px);
+  gap: 9px;
+  background: radial-gradient(ellipse at 50% 36%, rgb(68 95 76 / 36%), transparent 65%), rgb(12 29 22 / 82%);
+}
+
+[data-desktop-timer-inner] {
+  width: min(100%, 390px);
+  margin-inline: auto;
+}
+
+[data-desktop-card="island"] {
+  padding: clamp(16px, 2.8vh, 29px);
+  overflow: hidden;
+  background: linear-gradient(155deg, rgb(29 52 42 / 95%), rgb(15 31 27 / 86%) 74%);
+}
+
+[data-desktop-card="island"][data-scene-theme="ocean"] {
+  background: linear-gradient(155deg, rgb(27 49 52 / 96%), rgb(11 29 34 / 89%) 79%);
+}
+
+[data-desktop-card="island"]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 52%, rgb(159 195 152 / 18%), transparent 68%),
+    radial-gradient(circle, rgb(207 231 202 / 16%) 0.8px, transparent 1px) center / 22px 22px;
+  mask-image: radial-gradient(ellipse at 50% 52%, #000 8%, transparent 78%);
+}
+
+[data-desktop-card="island"][data-scene-theme="ocean"]::before {
+  background: radial-gradient(ellipse at 50% 52%, rgb(130 187 187 / 19%), transparent 68%),
+    radial-gradient(circle, rgb(207 236 234 / 16%) 0.8px, transparent 1px) center / 22px 22px;
+}
+
+[data-desktop-scene-title] {
+  color: var(--workspace-text);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(24px, 2.5vw, 35px);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+
+[data-desktop-delimit] {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid rgb(221 237 222 / 13%);
+  padding-top: 11px;
+  gap: 12px;
+}
+
+[data-desktop-scene-center] {
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  flex: 1;
+  min-height: 0;
+}
+
+[data-desktop-scene-center]::before,
+[data-desktop-scene-center]::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: 50%;
+  top: 58%;
+  translate: -50% -50%;
+  width: min(85%, 460px);
+  aspect-ratio: 2.85;
+  border-radius: 50%;
+  border: 1px solid rgb(190 217 185 / 12%);
+}
+
+[data-desktop-scene-center]::after {
+  width: min(70%, 377px);
+  border-color: rgb(190 217 185 / 17%);
+}
+
+[data-desktop-card="island"]:not(:has([data-mini-scene-mode="3d"])) [data-desktop-scene-hint] {
+  visibility: hidden;
+}
+
+@media (max-height: 640px) {
+  [data-desktop-header] { min-height: 54px; }
+  [data-desktop-title] { font-size: clamp(28px, 3.15vw, 40px); }
+  [data-desktop-card] { border-radius: 22px; }
+  [data-desktop-stat-value] { font-size: 17px; }
+}
