@@ -110,17 +110,18 @@ export const SAMPLE_TASKS: Task[] = [
 
 export const AMBIENT_SOUNDS: AmbientSound[] = [
   { id: 'sound-piano', category: 'music', name: 'Piano thư giãn', description: 'Piano nhẹ, nhịp chậm', icon: 'music.note', playing: false, volume: 38 },
-  { id: 'sound-guitar', category: 'music', name: 'Guitar mộc', description: 'Dây nylon ấm và mềm', icon: 'music.note', playing: false, volume: 36 },
+  { id: 'sound-guitar', category: 'music', name: 'Guitar nhẹ', description: 'Giai điệu guitar lặp nhẹ nhàng', icon: 'music.note', playing: false, volume: 36 },
   { id: 'sound-lofi', category: 'music', name: 'Lo-fi êm', description: 'Nhịp chậm, hợp để đọc sách', icon: 'music.note', playing: false, volume: 34 },
-  { id: 'sound-ambient', category: 'music', name: 'Ambient mây', description: 'Hợp âm nền trôi chậm', icon: 'music.note', playing: false, volume: 32 },
+  { id: 'sound-ambient', category: 'music', name: 'Handpan thư giãn', description: 'Giai điệu handpan vang nhẹ', icon: 'music.note', playing: false, volume: 32 },
   {
     id: 'sound-rain',
     name: 'Mưa nhẹ',
-    description: 'Tiếng mưa rơi đều trên mái lá',
+    description: 'Tiếng mưa rơi dịu',
     icon: 'cloud.rain.fill',
     playing: false,
     volume: 60,
   },
+  { id: 'sound-rain-steady', name: 'Mưa đều', description: 'Màn mưa rơi liên tục', icon: 'cloud.rain.fill', playing: false, volume: 45 },
   {
     id: 'sound-forest',
     name: 'Rừng xanh',
@@ -147,8 +148,9 @@ export const AMBIENT_SOUNDS: AmbientSound[] = [
   },
 
   { id: 'sound-stream', name: 'Suối róc rách', description: 'Dòng nước chảy qua đá nhỏ', icon: 'drop.fill', playing: false, volume: 45 },
-  { id: 'sound-wind', name: 'Gió nhẹ', description: 'Gió thổi đều qua tán lá', icon: 'wind', playing: false, volume: 35 },
-  { id: 'sound-thunder', name: 'Mưa giông xa', description: 'Mưa rào và tiếng sấm nhẹ xa xa', icon: 'cloud.bolt.rain.fill', playing: false, volume: 30 },
+  { id: 'sound-wind', name: 'Gió mùa đông', description: 'Tiếng gió rít trong không khí lạnh', icon: 'wind', playing: false, volume: 35 },
+  { id: 'sound-thunder', name: 'Mưa giông', description: 'Mưa rào xen tiếng sấm', icon: 'cloud.bolt.rain.fill', playing: false, volume: 30 },
+  { id: 'sound-thunder-heavy', name: 'Sấm lớn', description: 'Tiếng sấm rền rồi tan dần', icon: 'cloud.bolt.rain.fill', playing: false, volume: 20 },
   { id: 'sound-brown', name: 'Tiếng ồn nâu', description: 'Âm trầm đều, ít chói tai', icon: 'waveform.path', playing: false, volume: 30 },
   { id: 'sound-night', name: 'Dế đêm', description: 'Dế xa trong đêm yên', icon: 'moon.stars.fill', playing: false, volume: 35 },
 ];
