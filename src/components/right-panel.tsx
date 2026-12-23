@@ -18,7 +18,7 @@ const modules: { id: AppModule; label: string; icon: SymbolViewProps['name'] }[]
   { id: 'settings', label: 'Cài đặt', icon: { ios: 'gearshape', android: 'settings', web: 'settings' } },
 ];
 
-export default function RightPanel() {
+export default function RightPanel({ fillHeight = false }: { fillHeight?: boolean }) {
   const dispatch = useMellowTimeDispatch();
   const active = useMellowTimeSelector((state) => state.activeModule);
   return (
@@ -46,23 +46,23 @@ export default function RightPanel() {
           })}
         </View>
       </View>
-      <View style={styles.wideBody}><ModulePanel key={active} active={active} /></View>
+      <View style={styles.wideBody}><ModulePanel key={active} active={active} fillHeight={fillHeight} /></View>
     </GlassPanel>
   );
 }
 
-export function ModulePanel({ active, header }: { active: AppModule; header?: ReactNode }) {
+export function ModulePanel({ active, header, fillHeight = false }: { active: AppModule; header?: ReactNode; fillHeight?: boolean }) {
   if (active === 'tasks') {
     return <TasksPanel header={header} />;
   }
 
-  const content = active === 'sounds' ? <SoundsPanel /> : active === 'analytics' ? <AnalyticsPanel /> : <SettingsPanel />;
+  const content = active === 'sounds' ? <SoundsPanel fillHeight={fillHeight} /> : active === 'analytics' ? <AnalyticsPanel /> : <SettingsPanel />;
 
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
       style={styles.fill}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={[styles.scrollContent, fillHeight && active === 'sounds' && styles.grow]}
       contentInsetAdjustmentBehavior="never"
     >
       {header}
@@ -73,6 +73,7 @@ export function ModulePanel({ active, header }: { active: AppModule; header?: Re
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  grow: { flexGrow: 1 },
   scrollContent: { padding: GMSpacing.md, gap: GMSpacing.md },
   widePanel: { flex: 1, minHeight: 0, backgroundColor: 'rgba(18,37,32,0.87)' },
   wideHeader: { padding: 8, borderBottomWidth: 1, borderColor: GMColors.borderSoft },

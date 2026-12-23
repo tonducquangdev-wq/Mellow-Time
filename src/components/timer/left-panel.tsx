@@ -16,7 +16,7 @@ const marks = Array.from({ length: 40 }, (_, index) => {
   };
 });
 
-export default function LeftPanel({ compact, dialSize }: { compact: boolean; dialSize: number }) {
+export default function LeftPanel({ compact, dialSize, fillHeight = false, dense = false }: { compact: boolean; dialSize: number; fillHeight?: boolean; dense?: boolean }) {
   const { mode, progress, isRunning, clock, completedFocusInCycle, cycleLength, toggle, reset, setMode } = usePomodoro();
   const taskTitle = useMellowTimeSelector((state) =>
     state.tasks.find((task) => task.id === state.activeTaskId)?.title,
@@ -24,7 +24,7 @@ export default function LeftPanel({ compact, dialSize }: { compact: boolean; dia
   const percent = Math.round(progress * 100);
 
   return (
-    <GlassPanel style={[styles.timerCard, compact && styles.compactCard]}>
+    <GlassPanel style={[styles.timerCard, compact && styles.compactCard, fillHeight && styles.grow, dense && styles.denseCard]}>
       <View style={[styles.modeRow, compact && styles.compactModes]} accessibilityRole="tablist">
         {TIMER_MODES.map(({ id, label }) => (
           <Pressable key={id}
@@ -35,13 +35,15 @@ export default function LeftPanel({ compact, dialSize }: { compact: boolean; dia
         ))}
       </View>
 
-      <View style={[styles.timerBody, compact && styles.timerBodyCompact]}>
-        <View style={[styles.dial, { width: dialSize, height: dialSize, borderRadius: dialSize / 2 }]}>
-          {marks.map((mark, i) => <View key={i} pointerEvents="none"
-            style={[styles.mark, mark, i < Math.round(progress * marks.length) && styles.markOn]} />)}
-          <Text numberOfLines={1} accessibilityLabel={`Thời gian còn lại ${clock}`}
-            style={[styles.clock, { fontSize: Math.floor(dialSize * (clock.length > 5 ? 0.22 : 0.265)) }]}>{clock}</Text>
-          <Text style={styles.clockStatus}>{isRunning ? 'Đang đếm ngược' : progress > 0 ? 'Đã tạm dừng' : 'Sẵn sàng'}</Text>
+      <View style={[styles.timerBody, compact && styles.timerBodyCompact, fillHeight && styles.grow, dense && styles.denseBody]}>
+        <View style={fillHeight && styles.dialSlot}>
+          <View style={[styles.dial, { width: dialSize, height: dialSize, borderRadius: dialSize / 2 }]}>
+            {marks.map((mark, i) => <View key={i} pointerEvents="none"
+              style={[styles.mark, mark, i < Math.round(progress * marks.length) && styles.markOn]} />)}
+            <Text numberOfLines={1} accessibilityLabel={`Thời gian còn lại ${clock}`}
+              style={[styles.clock, { fontSize: Math.floor(dialSize * (clock.length > 5 ? 0.22 : 0.265)) }]}>{clock}</Text>
+            <Text style={styles.clockStatus}>{isRunning ? 'Đang đếm ngược' : progress > 0 ? 'Đã tạm dừng' : 'Sẵn sàng'}</Text>
+          </View>
         </View>
 
         <View style={[styles.details, compact && styles.detailsCompact]}>
@@ -82,6 +84,10 @@ export default function LeftPanel({ compact, dialSize }: { compact: boolean; dia
 
 const styles = StyleSheet.create({
   timerCard: { padding: GMSpacing.lg, backgroundColor: 'rgba(13, 34, 28, 0.89)', gap: GMSpacing.lg },
+  grow: { flexGrow: 1 },
+  denseCard: { padding: 16, gap: 16 },
+  denseBody: { gap: 16 },
+  dialSlot: { flexGrow: 1, justifyContent: 'center' },
   compactCard: { padding: GMSpacing.sm, gap: GMSpacing.sm },
   modeRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
   compactModes: { justifyContent: 'flex-start' },

@@ -25,20 +25,21 @@ const categories = [
   { id: 'nature', label: 'Âm nền' },
 ] as const;
 
-export default function SoundsPanel() {
+export default function SoundsPanel({ fillHeight = false }: { fillHeight?: boolean }) {
   const [category, setCategory] = useState<(typeof categories)[number]['id']>('music');
   const dispatch = useMellowTimeDispatch();
   const { ambientError, pendingSounds, toggleAmbient, stopAllAmbient } = useMellowTimeAudio();
   const sounds = useMellowTimeSelector((state) => state.sounds);
   const shownSounds = sounds.filter((sound) => category === 'music' ? sound.category === 'music' : sound.category !== 'music');
   const playingCount = sounds.filter((sound) => sound.playing).length;
+  const stretchMusic = fillHeight && category === 'music';
   const mixing = playingCount > 0 || pendingSounds.length > 0;
 
   return (
-    <View style={styles.panel}>
+    <View style={[styles.panel, stretchMusic && styles.grow]}>
       <View style={styles.intro}>
         <View style={styles.introCopy}>
-          <Text style={styles.eyebrow}>BỘ TRỘN ÂM</Text>
+          {!fillHeight && <Text style={styles.eyebrow}>BỘ TRỘN ÂM</Text>}
           <Text style={styles.title} accessibilityRole="header">Âm thanh</Text>
           <View style={styles.status}>
             <View style={[styles.dot, mixing && styles.dotLive]} />
@@ -66,13 +67,13 @@ export default function SoundsPanel() {
         ))}
       </View>
       <MixPresets playingCount={playingCount} />
-      <View style={styles.grid}>
+      <View style={[styles.grid, stretchMusic && styles.stretchGrid]}>
         {shownSounds.map((sound) => {
           const loading = pendingSounds.includes(sound.id);
           const music = sound.category === 'music';
           const tint = music ? GMColors.accent : GMColors.primarySage;
           return (
-            <View key={sound.id} style={[styles.card, sound.playing && styles.cardPlaying]}>
+            <View key={sound.id} style={[styles.card, stretchMusic && styles.stretchCard, sound.playing && styles.cardPlaying]}>
               <View style={styles.cardHeader}>
                 <View style={[styles.iconWrap, music && styles.iconWrapMusic]}>
                   <SymbolView name={soundIconName(sound.icon)} size={19} weight="bold" tintColor={tint} />
@@ -103,6 +104,7 @@ export default function SoundsPanel() {
 
 const styles = StyleSheet.create({
   panel: { gap: 12 },
+  grow: { flexGrow: 1 },
   intro: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10,
     padding: 17, borderRadius: GMRadii.card, borderWidth: 1, borderColor: 'rgba(163,189,169,0.22)',
@@ -127,10 +129,12 @@ const styles = StyleSheet.create({
   categoryText: { color: GMColors.textSecondary, fontSize: GMType.bodySmall, fontWeight: '700', textAlign: 'center' },
   categorySelectedText: { color: GMColors.onAccent },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  stretchGrid: { flexGrow: 1, alignContent: 'stretch' },
   card: {
     flexBasis: 280, flexGrow: 1, flexShrink: 1, minWidth: 0, gap: 4, backgroundColor: 'rgba(30,51,44,0.86)',
     borderRadius: 17, borderWidth: 1, borderColor: GMColors.borderSoft, paddingHorizontal: 11, paddingTop: 10, paddingBottom: 3,
   },
+  stretchCard: { flexBasis: '46%', justifyContent: 'center', gap: 10, padding: 12 },
   cardPlaying: { borderColor: 'rgba(213,199,161,0.48)', backgroundColor: 'rgba(213,199,161,0.10)' },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   iconWrap: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(163,189,169,0.16)', alignItems: 'center', justifyContent: 'center' },
