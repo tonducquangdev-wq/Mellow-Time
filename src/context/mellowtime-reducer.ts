@@ -22,9 +22,8 @@ export function secondsForMode(
     case 'focus':
       return settings.focusMinutes * 60;
     case 'shortBreak':
-      return settings.shortBreakMinutes * 60;
     case 'longBreak':
-      return settings.longBreakMinutes * 60;
+      return settings.shortBreakMinutes * 60;
   }
 }
 
@@ -89,15 +88,14 @@ function reconcileTimer(state: MellowTimeState, now: number): MellowTimeState {
     let startsAt = endsAt;
     if (nextMode === 'focus' && completedFocusInCycle === 0) {
       // Skip whole cycles during a long suspension, then reconcile the last partial cycle.
-      const { focusMinutes, shortBreakMinutes, longBreakMinutes } = current.settings;
-      const cycleMs = (focusMinutes * FOCUS_CYCLE_LENGTH +
-        shortBreakMinutes * (FOCUS_CYCLE_LENGTH - 1) + longBreakMinutes) * 60_000;
+      const { focusMinutes, shortBreakMinutes } = current.settings;
+      const cycleMs = (focusMinutes + shortBreakMinutes) * FOCUS_CYCLE_LENGTH * 60_000;
       const cycles = Math.floor((now - startsAt) / cycleMs);
       if (cycles > 0) {
         current.focusByDay = addFocusCycles(current.focusByDay, startsAt, cycles, {
           focusMs: focusMinutes * 60_000,
           shortMs: shortBreakMinutes * 60_000,
-          longMs: longBreakMinutes * 60_000,
+          longMs: shortBreakMinutes * 60_000,
           focusCount: FOCUS_CYCLE_LENGTH,
         }, now);
       }
@@ -130,9 +128,20 @@ export function mellowtimeReducer(
       if (state.endsAt !== null) return mellowtimeReducer(state, { type: 'PAUSE', now: action.now });
       return { ...state, endsAt: action.now + state.remainingMs, pausedByLeave: false };
     }
+    case 'START_REST': {
+      if (!Number.isInteger(action.minutes) || action.minutes < 1 || action.minutes > 480) return state;
+      const current = reconcileTimer(state, action.now);
+      // Switching early records elapsed focus, but does not count an unfinished focus session.
+      const ready = resetPhase({
+        ...current,
+        pausedByLeave: false,
+        settings: { ...current.settings, shortBreakMinutes: action.minutes, longBreakMinutes: action.minutes },
+      }, 'shortBreak');
+      return { ...ready, endsAt: action.now + ready.phaseDurationMs };
+    }
     case 'SET_MODE': {
       const current = reconcileTimer(state, action.now);
-      return current.mode === action.mode ? current : resetPhase(current, action.mode);
+      return current.mode === action.mode ? current : resetPhase({ ...current, pausedByLeave: false }, action.mode);
     }
     case 'RESET': {
       const current = reconcileTimer(state, action.now);

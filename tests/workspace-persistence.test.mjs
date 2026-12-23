@@ -124,3 +124,12 @@ test('scene motion preference preserves explicit false and ignores invalid or le
   assert.equal(restoreWorkspace(saved({ settings: { miniSceneMotion: 'off' } }), initial).settings.miniSceneMotion, undefined);
   assert.equal(restoreWorkspace(serializeWorkspace(initial), initial).settings.miniSceneMotion, undefined);
 });
+
+test('one shared rest preference survives workspace save without touching task or focus duration', () => {
+  const before = { ...initial, settings: { ...initial.settings, shortBreakMinutes: 7, longBreakMinutes: 7 } };
+  const restored = restoreWorkspace(serializeWorkspace(before), initial);
+  assert.equal(restored.settings.shortBreakMinutes, 7);
+  assert.equal(restored.settings.longBreakMinutes, 7);
+  assert.equal(restored.settings.focusMinutes, initial.settings.focusMinutes);
+  assert.deepEqual(restored.tasks, initial.tasks);
+});

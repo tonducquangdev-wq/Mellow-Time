@@ -42,9 +42,9 @@ export default function SettingsPanel() {
         )}
       </View>
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Thời lượng Pomodoro</Text>
+        <Text style={styles.sectionTitle}>Thời gian tập trung</Text>
         <Text style={styles.note}>Từ 1 đến 480 phút. Nếu đang giữa phiên, thời lượng mới áp dụng ở phiên sau hoặc khi bấm Đặt lại.</Text>
-        {TIMER_MODES.map((mode) => (
+        {TIMER_MODES.filter(mode => mode.id === 'focus').map((mode) => (
           <DurationField key={mode.id} mode={mode} savedMinutes={settings[mode.durationKey]} />
         ))}
       </View>

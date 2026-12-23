@@ -1,10 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GlassPanel } from '@/components/glass-panel';
 import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
-import { useMellowTimeSelector } from '@/context/mellowtime-context';
+import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { usePomodoro } from '@/hooks/use-pomodoro';
-import { TIMER_MODES } from '@/types/mellowtime';
 
 const marks = Array.from({ length: 40 }, (_, index) => {
   const angle = index * 9;
@@ -17,23 +17,50 @@ const marks = Array.from({ length: 40 }, (_, index) => {
 });
 
 export default function LeftPanel({ compact, dialSize, fillHeight = false, dense = false, minimal = false }: { compact: boolean; dialSize: number; fillHeight?: boolean; dense?: boolean; minimal?: boolean }) {
-  const { mode, progress, isRunning, clock, completedFocusInCycle, cycleLength, toggle, reset, setMode } = usePomodoro();
+  const { mode, progress, isRunning, clock, completedFocusInCycle, cycleLength, toggle, reset, setMode, startRest } = usePomodoro();
   const taskTitle = useMellowTimeSelector((state) =>
     state.tasks.find((task) => task.id === state.activeTaskId)?.title,
   );
+  const rest = useMellowTimeSelector(state => state.settings.shortBreakMinutes);
+  const dispatch = useMellowTimeDispatch();
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? String(rest);
+  const valid = /^\d{1,3}$/.test(value) && Number(value) >= 1 && Number(value) <= 480;
+  const isRest = mode !== 'focus';
+  function saveRest() {
+    if (draft === null) return;
+    if (valid) {
+      const minutes = Number(value);
+      dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: {
+        shortBreakMinutes: minutes, longBreakMinutes: minutes,
+      } });
+    }
+    setDraft(null);
+  }
+  function restAction() {
+    if (isRest) { setMode('focus'); return; }
+    if (!valid) return;
+    startRest(Number(value));
+    setDraft(null);
+  }
   const percent = Math.round(progress * 100);
   const Panel = minimal ? View : GlassPanel;
 
   return (
     <Panel style={[styles.timerCard, compact && styles.compactCard, fillHeight && styles.grow, dense && styles.denseCard, minimal && styles.minimalCard]}>
-      <View style={[styles.modeRow, compact && styles.compactModes]} accessibilityRole="tablist">
-        {TIMER_MODES.map(({ id, label }) => (
-          <Pressable key={id}
-            style={({ pressed }) => [styles.modeChip, id === mode && styles.modeChipActive, pressed && styles.pressed]}
-            onPress={() => setMode(id)} accessibilityRole="tab" aria-selected={id === mode}>
-            <Text style={[styles.modeChipLabel, id === mode && styles.modeChipLabelActive]}>{label}</Text>
-          </Pressable>
-        ))}
+      <View style={styles.restBar}>
+        <View style={styles.restField}>
+          <Text style={styles.restLabel}>Nghỉ</Text>
+          <TextInput accessibilityLabel="Thời gian nghỉ (phút)" accessibilityHint="Từ 1 đến 480 phút"
+            value={value} onChangeText={setDraft} onBlur={saveRest}
+            onSubmitEditing={saveRest} maxLength={3} inputMode="numeric" selectTextOnFocus
+            style={[styles.restInput, !valid && styles.invalidRestInput]} />
+          <Text style={styles.restLabel}>phút</Text>
+        </View>
+        <Pressable accessibilityRole="button" disabled={!isRest && !valid}
+          onPress={restAction} style={({ pressed }) => [styles.restAction, pressed && styles.pressed, !isRest && !valid && styles.disabled]}>
+          <Text style={styles.restActionText}>{isRest ? 'Về tập trung' : 'Nghỉ ngay'}</Text>
+        </Pressable>
       </View>
 
       <View style={[styles.timerBody, compact && styles.timerBodyCompact, fillHeight && styles.grow, dense && styles.denseBody, minimal && styles.minimalBody]}>
@@ -43,7 +70,7 @@ export default function LeftPanel({ compact, dialSize, fillHeight = false, dense
               style={[styles.mark, mark, i < Math.round(progress * marks.length) && styles.markOn]} />)}
             <Text numberOfLines={1} accessibilityLabel={`Thời gian còn lại ${clock}`}
               style={[styles.clock, { fontSize: Math.floor(dialSize * (clock.length > 5 ? 0.22 : 0.265)) }]}>{clock}</Text>
-            <Text style={styles.clockStatus}>{isRunning ? 'Đang đếm ngược' : progress > 0 ? 'Đã tạm dừng' : 'Sẵn sàng'}</Text>
+            <Text style={styles.clockStatus}>{isRest ? (isRunning ? 'Đang nghỉ' : progress > 0 ? 'Nghỉ · Tạm dừng' : 'Sẵn sàng nghỉ') : isRunning ? 'Đang đếm ngược' : progress > 0 ? 'Đã tạm dừng' : 'Sẵn sàng'}</Text>
           </View>
         </View>
 
@@ -92,12 +119,17 @@ const styles = StyleSheet.create({
   denseBody: { gap: 16 },
   dialSlot: { flexGrow: 1, justifyContent: 'center' },
   compactCard: { padding: GMSpacing.sm, gap: GMSpacing.sm },
-  modeRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
-  compactModes: { justifyContent: 'flex-start' },
-  modeChip: { minWidth: 44, minHeight: 44, paddingHorizontal: 10, paddingVertical: 5, borderRadius: GMRadii.pill, backgroundColor: GMColors.surfaceSoft, borderWidth: 1, borderColor: GMColors.borderSoft, alignItems: 'center', justifyContent: 'center' },
-  modeChipActive: { backgroundColor: GMColors.accent, borderColor: GMColors.accent },
-  modeChipLabel: { fontSize: 12, fontWeight: '700', color: GMColors.text, textAlign: 'center' },
-  modeChipLabelActive: { color: GMColors.onAccent },
+  restBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, alignSelf: 'center' },
+  restField: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  restLabel: { color: GMColors.textSecondary, fontSize: 13, fontWeight: '600' },
+  restInput: { width: 52, height: 44, paddingHorizontal: 4, borderRadius: 12, borderWidth: 1,
+    borderColor: GMColors.border, color: GMColors.text, backgroundColor: GMColors.surfaceSoft,
+    textAlign: 'center', fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  invalidRestInput: { borderColor: '#EBA58C' },
+  restAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: GMRadii.pill,
+    borderWidth: 1, borderColor: GMColors.borderAccent, backgroundColor: GMColors.surfaceSoft },
+  restActionText: { color: GMColors.accent, fontSize: 13, fontWeight: '700' },
+  disabled: { opacity: 0.45 },
   timerBody: { alignItems: 'center', gap: GMSpacing.lg },
   timerBodyCompact: { flexDirection: 'row', gap: GMSpacing.md },
   dial: { position: 'relative', justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(61,94,76,0.26)', borderColor: 'rgba(175,204,177,0.29)', borderWidth: 1 },

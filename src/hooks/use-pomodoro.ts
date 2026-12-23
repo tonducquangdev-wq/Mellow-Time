@@ -33,6 +33,10 @@ export function usePomodoro() {
       if (!isRunning) prepareChime();
       dispatch({ type: 'TOGGLE_RUNNING', now: Date.now() });
     },
+    startRest: (minutes: number) => {
+      prepareChime();
+      dispatch({ type: 'START_REST', minutes, now: Date.now() });
+    },
     reset: () => dispatch({ type: 'RESET', now: Date.now() }),
     setMode: (mode: TimerMode) => dispatch({ type: 'SET_MODE', mode, now: Date.now() }),
   };

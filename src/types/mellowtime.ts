@@ -40,7 +40,9 @@ export interface TimerSettings {
   miniScene?: MiniSceneId;
   miniSceneMotion?: boolean;
   focusMinutes: number;
+  /** Shared rest duration; retained under the original key for older backups. */
   shortBreakMinutes: number;
+  /** Legacy preference retained for backup compatibility. */
   longBreakMinutes: number;
   /** When true, move to the next phase automatically when a phase finishes. */
   autoAdvance: boolean;
@@ -84,6 +86,7 @@ export type MellowTimeAction =
   | { type: 'TOGGLE_RUNNING'; now: number }
   | { type: 'PAUSE'; now: number; byLeave?: boolean }
   | { type: 'SET_MODE'; mode: TimerMode; now: number }
+  | { type: 'START_REST'; minutes: number; now: number }
   | { type: 'RESET'; now: number }
   | { type: 'SET_MODULE'; module: AppModule }
   | { type: 'ADD_TASK'; task: Task }
