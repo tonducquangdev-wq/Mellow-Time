@@ -1,23 +1,10 @@
-/* Rio accounts for safe-area insets inside its host. Reserve the mobile tab bar as well. */
-@media (max-width: 767px), (orientation: landscape) and (max-height: 519px) {
-  [data-rio-sdk] {
-    bottom: 72px;
-  }
+/* The SDK already handles the phone insets. Keep its host geometry stable before
+   and after the workspace hydrates, so Rio cannot initialize over the timer. */
+[data-rio-sdk] {
+  bottom: 12px;
 }
 
-/* On short portrait screens, dock above the Pomodoro action row. */
-@media (max-width: 767px) and (max-height: 730px) and (orientation: portrait) {
-  [data-rio-sdk] {
-    bottom: max(72px, calc(100dvh - 410px));
-  }
-}
-
-/* Keep the mobile session free of floating controls until it is paused. */
+/* Keep a focused session free of floating controls when that view is present. */
 body:has([data-mellow-focus="active"]) [data-rio-sdk] {
   display: none;
-}
-
-/* The single-screen workspace no longer has a mobile tab bar. */
-body:has([data-mellow-viewport="home"]) [data-rio-sdk] {
-  bottom: 12px;
 }
