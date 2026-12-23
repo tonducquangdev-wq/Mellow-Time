@@ -32,6 +32,11 @@ export default function SettingsPanel() {
             </Pressable>;
           })}
         </View>
+        {Platform.OS === 'web' && (
+          <SettingsSwitch label="Chuyển động tiểu cảnh" checked={settings.miniSceneMotion ?? true}
+            onPress={() => dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(),
+              settings: { miniSceneMotion: !(settings.miniSceneMotion ?? true) } })} />
+        )}
       </View>
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Thời lượng Pomodoro</Text>

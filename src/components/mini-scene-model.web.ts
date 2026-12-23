@@ -59,8 +59,7 @@ export function createMiniScene(canvas: HTMLCanvasElement, id: MiniSceneId) {
   ripple(-1.39, 0.74, 0.22);
   ripple(1.36, 0.74, 0.19);
   ripple(0.22, 1.39, 0.21);
-  let head: T.Mesh | undefined;
-  let lantern: T.Mesh | undefined;
+  let animateDetails: (time: number) => void;
 
   if (isOcean) {
     const rock = mesh(new T.DodecahedronGeometry(1.28, 0), 0x627986, 0.04, 0.15, -0.19);
@@ -76,8 +75,44 @@ export function createMiniScene(canvas: HTMLCanvasElement, id: MiniSceneId) {
     cone(0.345, 0.364, 0.20, x, 0.85, z, 0xac5142);
     cone(0.29, 0.314, 0.25, x, 1.49, z, 0xb75646);
     cone(0.36, 0.33, 0.073, x, 1.79, z, 0x334d59);
-    lantern = cone(0.225, 0.225, 0.25, x, 1.96, z, 0xffcf72, root, 12);
-    lantern.material = new T.MeshStandardMaterial({ color: 0xffdc85, emissive: 0xffb650, emissiveIntensity: 0.33 });
+    const lantern = cone(0.225, 0.225, 0.25, x, 1.96, z, 0xffcf72, root, 12);
+    lantern.material = new T.MeshStandardMaterial({ color: 0xffdc85, emissive: 0xffc267, emissiveIntensity: 0.75 });
+
+    const beacon = new T.Group();
+    beacon.position.set(x, 1.96, z);
+    root.add(beacon);
+    const beamLength = 1.78;
+    const beam = new T.Mesh(
+      new T.CylinderGeometry(0.038, 0.32, beamLength, 24, 1, true),
+      new T.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+        vertexShader: `
+          varying vec2 beamUv;
+          varying vec3 viewNormal;
+          varying vec3 sight;
+          void main() {
+            beamUv = uv;
+            vec4 viewPos = modelViewMatrix * vec4(position, 1.0);
+            sight = -viewPos.xyz;
+            viewNormal = normalMatrix * normal;
+            gl_Position = projectionMatrix * viewPos;
+          }`,
+        fragmentShader: `
+          varying vec2 beamUv;
+          varying vec3 viewNormal;
+          varying vec3 sight;
+          void main() {
+            float along = smoothstep(0.0, 0.62, beamUv.y);
+            float edge = smoothstep(0.1, 0.85, dot(normalize(viewNormal), normalize(sight)));
+            gl_FragColor = vec4(1.0, 0.77, 0.38, along * edge * 0.48);
+          }`,
+      }),
+    );
+    const direction = new T.Vector3(0.28, -0.15, 1).normalize();
+    beam.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), direction.clone().negate());
+    beam.position.copy(direction.multiplyScalar(beamLength / 2 + 0.12));
+    beacon.add(beam);
+    animateDetails = t => { beacon.rotation.y = 1.18 + t * 2 * Math.PI / 18; };
     for (let i = 0; i < 6; i++) {
       const a = i * Math.PI / 3;
       cone(0.017, 0.017, 0.27, x + Math.sin(a) * 0.23, 1.96, z + Math.cos(a) * 0.23, 0x415b61, root, 6);
@@ -107,7 +142,7 @@ export function createMiniScene(canvas: HTMLCanvasElement, id: MiniSceneId) {
       const leaves = new T.Group();
       leaves.position.set(-0.22, 1.49, 0.03);
       tree.add(leaves);
-      sway.push(leaves);
+      sway.push(tree, leaves);
       for (let i = 0; i < 7; i++) {
         const stem = new T.Group();
         stem.rotation.y = i * 0.898;
@@ -135,46 +170,66 @@ export function createMiniScene(canvas: HTMLCanvasElement, id: MiniSceneId) {
     root.add(turtle);
     sphere(0, 0.078, 0, 0.30, 0.155, 0.22, 0x557f4b, turtle);
     sphere(0, 0.182, 0, 0.19, 0.05, 0.135, 0x83a958, turtle);
-    for (const a of [-1, 1]) {
-      sphere(0.16, 0.025, 0.15 * a, 0.099, 0.037, 0.096, 0xa7b974, turtle);
-      sphere(-0.17, 0.022, 0.15 * a, 0.099, 0.035, 0.092, 0xa1b272, turtle);
-    }
-    head = sphere(0.31, 0.07, 0, 0.123, 0.081, 0.081, 0xbdc982, turtle);
+    const feet = [-1, 1].flatMap(side => [
+      sphere(0.16, 0.025, 0.15 * side, 0.099, 0.037, 0.096, 0xa7b974, turtle),
+      sphere(-0.17, 0.022, 0.15 * side, 0.099, 0.035, 0.092, 0xa1b272, turtle),
+    ]);
+    const head = sphere(0.31, 0.07, 0, 0.123, 0.081, 0.081, 0xbdc982, turtle);
     // Attach the eyes to the same head node so the sleepy nod is cohesive.
     sphere(0.54, 0.28, 0.78, 0.12, 0.13, 0.14, 0x263725, head);
     sphere(0.54, 0.28, -0.78, 0.12, 0.13, 0.14, 0x263725, head);
-    sphere(-0.24, 0.03, 0, 0.09, 0.032, 0.04, 0x9eab6c, turtle);
+    const tail = sphere(-0.24, 0.03, 0, 0.09, 0.032, 0.04, 0x9eab6c, turtle);
+    animateDetails = t => {
+      // Small loop on dry ground, away from the pond and the palms.
+      const lap = -1.1 + t * 2 * Math.PI / 27;
+      turtle.position.x = 0.56 + Math.cos(lap) * 0.23;
+      turtle.position.z = 0.56 + Math.sin(lap) * 0.15;
+      turtle.rotation.y = Math.atan2(-0.15 * Math.cos(lap), -0.23 * Math.sin(lap));
+      turtle.position.y = 0.333 + 0.009 * Math.cos(t * 5.4);
+      for (const [i, foot] of feet.entries()) {
+        const stride = t * 2.7 + (i === 1 || i === 2 ? Math.PI : 0);
+        foot.position.x = (i % 2 ? -0.17 : 0.16) + 0.043 * Math.cos(stride);
+        foot.position.y = 0.024 + 0.035 * Math.max(0, Math.sin(stride));
+      }
+      head.position.y = 0.075 + 0.011 * Math.sin(t * 2.7);
+      head.rotation.y = Math.sin(t * 1.25) * 0.15;
+      tail.position.z = Math.sin(t * 2.7) * 0.033;
+    };
     sphere(-1.00, 0.23, -0.39, 0.16, 0.11, 0.13, 0xa19072);
     sphere(-1.13, 0.20, -0.24, 0.09, 0.06, 0.08, 0xc0a17c);
   }
 
-  function draw(t: number) {
+  let manualAngle = 0;
+  function draw(t: number, spinTime: number) {
+    root.rotation.y = (manualAngle + spinTime * 2 * Math.PI / 80) % (Math.PI * 2);
     for (const [i, ring] of ripples.entries()) {
       const wave = (t * 0.20 + i * 0.34) % 1;
       ring.scale.setScalar(0.74 + wave * 0.64);
       ring.material.opacity = Math.sin(wave * Math.PI) * 0.72;
     }
-    sway.forEach((object, i) => { object.rotation.z = Math.sin(t * 0.82 + i) * 0.044; });
-    if (head) head.position.y = 0.07 + Math.max(0, Math.sin(t * 0.61)) ** 6 * 0.032;
-    if (lantern && lantern.material instanceof T.MeshStandardMaterial) {
-      lantern.material.emissiveIntensity = 0.45 + Math.sin(t * 0.71) * 0.16;
-    }
+    sway.forEach((object, i) => {
+      const phase = t * 1.08 + Math.floor(i / 2) * 1.16;
+      const canopy = i % 2 === 1;
+      object.rotation.z = Math.sin(phase) * (canopy ? 0.092 : 0.035);
+      object.rotation.x = Math.cos(phase * 0.78) * (canopy ? 0.057 : 0.019);
+    });
+    animateDetails(t);
     renderer.render(scene, camera);
   }
 
   return {
     draw,
     rotateBy(radians: number) {
-      root.rotation.y = (root.rotation.y + radians) % (Math.PI * 2);
+      manualAngle = (manualAngle + radians) % (Math.PI * 2);
     },
-    resize(width: number, height: number) {
+    resize(width: number, height: number, time: number, spinTime: number) {
       if (!width || !height) return;
       const y = 2.36;
       const x = y * width / height;
       camera.left = -x; camera.right = x; camera.bottom = -y; camera.top = y;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
-      draw(0);
+      draw(time, spinTime);
     },
     dispose() {
       const disposeMaterials = new Set<T.Material>();

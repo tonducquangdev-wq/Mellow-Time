@@ -114,3 +114,13 @@ test('remembers either mini scene without changing other settings or data', () =
   }
   assert.deepEqual(restoreWorkspace(saved({ settings: { miniScene: 'unknown' } }), initial).settings, initial.settings);
 });
+
+test('scene motion preference preserves explicit false and ignores invalid or legacy values', () => {
+  for (const miniSceneMotion of [false, true]) {
+    const before = { ...initial, settings: { ...initial.settings, miniSceneMotion } };
+    const after = restoreWorkspace(serializeWorkspace(before), initial);
+    assert.equal(after.settings.miniSceneMotion, miniSceneMotion);
+  }
+  assert.equal(restoreWorkspace(saved({ settings: { miniSceneMotion: 'off' } }), initial).settings.miniSceneMotion, undefined);
+  assert.equal(restoreWorkspace(serializeWorkspace(initial), initial).settings.miniSceneMotion, undefined);
+});

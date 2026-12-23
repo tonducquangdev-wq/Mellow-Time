@@ -98,3 +98,10 @@ test('backup keeps a known mini scene and rejects unknown choices', () => {
   assert.equal(JSON.parse(parseBackup(encode(withScene('ocean'))).saved.workspace).settings.miniScene, 'ocean');
   assert.throws(() => parseBackup(encode(withScene('unknown'))));
 });
+
+test('backup supports a disabled scene animation setting and rejects non-boolean values', () => {
+  const withMotion = (miniSceneMotion) => ({ ...snapshot, workspace: { ...snapshot.workspace,
+    settings: { ...snapshot.workspace.settings, miniSceneMotion } } });
+  assert.equal(JSON.parse(parseBackup(encode(withMotion(false))).saved.workspace).settings.miniSceneMotion, false);
+  assert.throws(() => parseBackup(encode(withMotion('false'))));
+});

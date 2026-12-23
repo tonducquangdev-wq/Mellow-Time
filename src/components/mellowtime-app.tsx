@@ -64,6 +64,7 @@ function Layout() {
   const mounted = useHasMounted();
   const dispatch = useMellowTimeDispatch();
   const scene = useMellowTimeSelector(state => state.settings.miniScene ?? 'oasis');
+  const animateScene = useMellowTimeSelector(state => state.settings.miniSceneMotion ?? true);
   const keepAwake = useMellowTimeSelector(state => state.settings.keepScreenAwake && state.endsAt !== null);
   const [open, setOpen] = useState(false);
   const { width, height } = useWindowDimensions();
@@ -106,7 +107,7 @@ function Layout() {
             <PlayingBadge />
           </View>
           <View style={[styles.scene, isWide && styles.sceneWide]}>
-            <MiniScene scene={scene} size={sceneSize} paused={open} />
+            <MiniScene scene={scene} size={sceneSize} paused={open} animated={animateScene} />
           </View>
         </View>
       </ScrollView>

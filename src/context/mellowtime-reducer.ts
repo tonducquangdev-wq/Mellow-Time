@@ -224,6 +224,7 @@ export function mellowtimeReducer(
       if (settings.miniScene !== 'oasis' && settings.miniScene !== 'ocean') {
         delete settings.miniScene;
       }
+      if (typeof settings.miniSceneMotion !== 'boolean') delete settings.miniSceneMotion;
       const updated = { ...current, settings };
       return current.endsAt === null &&
         current.remainingMs === current.phaseDurationMs &&

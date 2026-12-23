@@ -44,7 +44,7 @@ export function restoreWorkspace(raw: string, initial: MellowTimeState): MellowT
       settings[key] = value;
     }
   }
-  for (const key of ['autoAdvance', 'completionSound', 'keepScreenAwake'] as const) {
+  for (const key of ['autoAdvance', 'completionSound', 'keepScreenAwake', 'miniSceneMotion'] as const) {
     const value = data.settings[key];
     if (typeof value === 'boolean') settings[key] = value;
   }

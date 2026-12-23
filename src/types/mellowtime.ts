@@ -38,6 +38,7 @@ export type MiniSceneId = 'oasis' | 'ocean';
 
 export interface TimerSettings {
   miniScene?: MiniSceneId;
+  miniSceneMotion?: boolean;
   focusMinutes: number;
   shortBreakMinutes: number;
   longBreakMinutes: number;

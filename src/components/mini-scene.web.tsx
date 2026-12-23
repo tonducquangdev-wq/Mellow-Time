@@ -2,13 +2,15 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { MiniSceneArt } from './mini-scene-art';
 import type { MiniSceneId } from '@/types/mellowtime';
 
-export default function MiniScene({ scene, size, paused = false }: { scene: MiniSceneId; size: number; paused?: boolean }) {
-  return <SceneSurface key={scene} scene={scene} size={size} paused={paused} />;
+export default function MiniScene({ scene, size, paused = false, animated = true }: { scene: MiniSceneId; size: number; paused?: boolean; animated?: boolean }) {
+  return <SceneSurface key={scene} scene={scene} size={size} paused={paused} animated={animated} />;
 }
 
-function SceneSurface({ scene, size, paused }: { scene: MiniSceneId; size: number; paused: boolean }) {
+function SceneSurface({ scene, size, paused, animated }: { scene: MiniSceneId; size: number; paused: boolean; animated: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pausedRef = useRef(paused);
+  const animatedRef = useRef(animated);
+  const resumeSpinAt = useRef(0);
   const refresh = useRef<(() => void) | undefined>(undefined);
   const [ready, setReady] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -18,6 +20,7 @@ function SceneSurface({ scene, size, paused }: { scene: MiniSceneId; size: numbe
 
   function resetGesture() {
     gesture.current = undefined;
+    resumeSpinAt.current = performance.now() + 1700;
     setDragging(false);
   }
 
@@ -51,8 +54,9 @@ function SceneSurface({ scene, size, paused }: { scene: MiniSceneId; size: numbe
 
   useEffect(() => {
     pausedRef.current = paused;
+    animatedRef.current = animated;
     refresh.current?.();
-  }, [paused]);
+  }, [paused, animated]);
 
   useEffect(() => {
     const node = canvas.current;
@@ -62,31 +66,37 @@ function SceneSurface({ scene, size, paused }: { scene: MiniSceneId; size: numbe
     let frame = 0;
     let artwork: Awaited<ReturnType<typeof import('./mini-scene-model.web').createMiniScene>> | undefined;
     let time = 0;
+    let spinTime = 0;
     let lastFrame = 0;
     const stop = () => { cancelAnimationFrame(frame); frame = 0; lastFrame = 0; };
     const resize = () => {
-      if (artwork) artwork.resize(node.clientWidth, node.clientHeight);
+      if (artwork) artwork.resize(node.clientWidth, node.clientHeight, time, spinTime);
     };
     const redraw = (timestamp: number) => {
       frame = 0;
-      if (!artwork || disposed || document.hidden || pausedRef.current || motion.matches) return;
+      if (!artwork || disposed || document.hidden || pausedRef.current || !animatedRef.current || motion.matches) return;
       if (!lastFrame || timestamp - lastFrame >= 32) {
-        if (lastFrame) time += Math.min(timestamp - lastFrame, 70) / 1000;
+        if (lastFrame) {
+          const elapsed = Math.min(timestamp - lastFrame, 70) / 1000;
+          time += elapsed;
+          if (!gesture.current && timestamp >= resumeSpinAt.current) spinTime += elapsed;
+        }
         lastFrame = timestamp;
-        artwork.draw(time);
+        artwork.draw(time, spinTime);
       }
       frame = requestAnimationFrame(redraw);
     };
     const sync = () => {
       stop();
       if (disposed || !artwork || document.hidden || pausedRef.current || motion.matches) return;
-      frame = requestAnimationFrame(redraw);
+      if (animatedRef.current) frame = requestAnimationFrame(redraw);
     };
     const discard = () => { stop(); artwork?.dispose(); artwork = undefined; };
     rotate.current = (radians) => {
       if (!artwork || disposed || pausedRef.current || document.hidden) return;
+      resumeSpinAt.current = performance.now() + 1700;
       artwork.rotateBy(radians);
-      artwork.draw(time);
+      artwork.draw(time, spinTime);
     };
     const onMotion = () => {
       if (motion.matches) { discard(); setReady(false); }
