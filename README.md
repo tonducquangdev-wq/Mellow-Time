@@ -46,7 +46,7 @@ Chạy `npm run web` và mở địa chỉ localhost do Expo in ra. Khi triển 
 - Nút bàn phím mở chat văn bản và cài đặt. Nếu không hỗ trợ giọng nói hoặc bị từ chối micro, Rio mở chat để bạn tiếp tục bằng văn bản. Có thể chọn Tiếng Việt hoặc English US trong chat nếu nhận dạng tự động chưa nhận đúng ngôn ngữ.
 - Kéo mặt Rio để đổi vị trí. SDK lưu vị trí trong trình duyệt và giữ ngữ cảnh hội thoại trong phiên trang. Khi rảnh Rio có thể dịch chuyển nhẹ trong vùng cho phép.
 
-MellowTime dùng bản **Rio SDK 7.3.1** đã ghim trong `public/rio/rio-7.3.1.js`. File này khớp bản [Rio-AI 592de7f](https://github.com/tonducquangdev-wq/Rio-AI/blob/592de7fad179ab85c4752a2fd3e700e56af714d5/dist/sdk/rio.js). [API dùng chung](https://rio-ai.pages.dev/api/rio-chat) nhận tin nhắn người dùng gửi, lịch sử hội thoại gần đây và mô tả công khai cố định về MellowTime. Rio không nhận công việc hay dữ liệu được lưu trong MellowTime. Khi SDK không tải được, phần còn lại của web vẫn sử dụng được.
+MellowTime dùng bản **Rio SDK 7.3.1-mt.1** đã ghim trong `public/rio/rio-7.3.1-mt.1.js`. Bản này dựa trên [Rio-AI 592de7f](https://github.com/tonducquangdev-wq/Rio-AI/blob/592de7fad179ab85c4752a2fd3e700e56af714d5/dist/sdk/rio.js) và thêm tùy chọn khi giữ mặt Rio: nhập chữ, đổi ngôn ngữ và mở cài đặt. Chạm nhanh vẫn nói chuyện bằng giọng nói. [API dùng chung](https://rio-ai.pages.dev/api/rio-chat) nhận tin nhắn người dùng gửi, lịch sử hội thoại gần đây và mô tả công khai cố định về MellowTime. Rio không nhận công việc hay dữ liệu được lưu trong MellowTime. Khi SDK không tải được, phần còn lại của web vẫn sử dụng được.
 
 ### Cập nhật SDK
 

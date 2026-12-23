@@ -15,7 +15,7 @@ test('PWA build precaches only allowlisted static files and versions the entire 
     }
     for (const path of ['index.html', 'manifest.webmanifest', '_expo/static/app.js',
       'assets/quiet.wav', 'assets/ocean waves.mp3', 'icons/mellow-512.png',
-      'rio/rio-7.3.1.js', 'api/notes.js', '_expo/static/app.js.map', 'private.json']) {
+      'rio/rio-7.3.1-mt.1.js', 'api/notes.js', '_expo/static/app.js.map', 'private.json']) {
       await writeFile(join(dist, path), path);
     }
     build();
@@ -25,6 +25,7 @@ test('PWA build precaches only allowlisted static files and versions the entire 
     assert.ok(precache.includes('"assets/ocean%20waves.mp3"'));
     assert.ok(precache.includes('"assets/quiet.wav"'));
     assert.ok(precache.includes('"manifest.webmanifest"'));
+    assert.ok(precache.includes('"rio/rio-7.3.1-mt.1.js"'));
     assert.doesNotMatch(precache, /api\/notes|\.map|private\.json/);
     execFileSync(process.execPath, ['--check', join(dist, 'sw.js')]);
 

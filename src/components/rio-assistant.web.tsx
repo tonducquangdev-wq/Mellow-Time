@@ -4,8 +4,8 @@ import './rio-assistant.css';
 
 const scriptId = 'mellowtime-rio-sdk';
 // Keep the versioned local file and integrity value in sync on SDK upgrades.
-const sdkUrl = `${(process.env.EXPO_BASE_URL ?? '').replace(/\/$/, '')}/rio/rio-7.3.1.js`;
-const sdkIntegrity = 'sha384-VpjLuL/tytcRbjHbnE3jeuashYewyVwObOduUShfG+QBfB5Z1+sn2ARLqNTxN01/';
+const sdkUrl = `${(process.env.EXPO_BASE_URL ?? '').replace(/\/$/, '')}/rio/rio-7.3.1-mt.1.js`;
+const sdkIntegrity = 'sha384-my5Ysgx1CbXPR4LE+guXD8C3/vv4iB5O8vZYaq4tBaant0+akyHLonit9KoEGsci';
 
 const options = {
   position: 'bottom-right',
@@ -14,6 +14,7 @@ const options = {
   language: 'auto',
   voice: true,
   voiceFirst: true,
+  holdMenu: true,
   personalKey: false,
   endpoint: 'https://rio-ai.pages.dev/api/rio-chat',
   context: 'MellowTime là ứng dụng Pomodoro có đồng hồ tập trung, nghỉ ngắn và nghỉ dài. Người dùng có thể quản lý công việc, xem thống kê và chỉnh thời lượng phiên trong Cài đặt.',

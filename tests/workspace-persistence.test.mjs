@@ -95,7 +95,7 @@ test('serializes write order, coalesces pending edits and retries on the next ed
 
 test('Rio loader references the versioned local SDK and its exact integrity value', () => {
   const loader = readFileSync(new URL('../src/components/rio-assistant.web.tsx', import.meta.url), 'utf8');
-  const filename = loader.match(/\/rio\/(rio-[\d.]+\.js)/)?.[1];
+  const filename = loader.match(/\/rio\/(rio-[\d.]+(?:-mt\.\d+)?\.js)/)?.[1];
   assert.ok(filename);
   const sdk = readFileSync(new URL('../public/rio/' + filename, import.meta.url));
   const sri = 'sha384-' + createHash('sha384').update(sdk).digest('base64');
