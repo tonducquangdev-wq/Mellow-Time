@@ -164,6 +164,9 @@ export function createMiniScene(canvas: HTMLCanvasElement, id: MiniSceneId) {
 
   return {
     draw,
+    rotateBy(radians: number) {
+      root.rotation.y = (root.rotation.y + radians) % (Math.PI * 2);
+    },
     resize(width: number, height: number) {
       if (!width || !height) return;
       const y = 2.36;
