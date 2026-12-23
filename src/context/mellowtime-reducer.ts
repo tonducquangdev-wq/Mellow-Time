@@ -1,4 +1,4 @@
-import { captureMix, cleanMixName, MAX_MIX_NAME_LENGTH, MAX_MIX_PRESETS, mixNameKey, withMixVolumes } from './mellowtime-mix-presets';
+import { captureMix, cleanMixName, MAX_MIX_NAME_LENGTH, MAX_MIX_PRESETS, mixNameKey, withMixVolumes } from './mellowtime-mix-presets.ts';
 /** Pure reducer + helpers for MellowTime state — unit-testable, no React. */
 
 import type {
@@ -11,8 +11,8 @@ import {
   FOCUS_CYCLE_LENGTH,
   AMBIENT_SOUNDS,
   SAMPLE_TASKS,
-} from '@/constants/mellowtime-theme';
-import { addFocusCycles, addFocusInterval } from './mellowtime-analytics';
+} from '../constants/mellowtime-theme.ts';
+import { addFocusCycles, addFocusInterval } from './mellowtime-analytics.ts';
 
 export function secondsForMode(
   mode: TimerMode,
@@ -33,6 +33,7 @@ export const INITIAL_STATE: MellowTimeState = {
   phaseDurationMs: DEFAULT_TIMER_SETTINGS.focusMinutes * 60_000,
   endsAt: null,
   pausedByLeave: false,
+  suspendedFocus: null,
   completedPhases: 0,
   completedFocusInCycle: 0,
   totalFocusSessions: 0,
@@ -50,6 +51,15 @@ export const INITIAL_STATE: MellowTimeState = {
 function resetPhase(state: MellowTimeState, mode: TimerMode): MellowTimeState {
   const phaseDurationMs = secondsForMode(mode, state.settings) * 1_000;
   return { ...state, mode, remainingMs: phaseDurationMs, phaseDurationMs, endsAt: null };
+}
+
+function resumeFocus(state: MellowTimeState): MellowTimeState {
+  const checkpoint = state.suspendedFocus;
+  if (!checkpoint) return resetPhase(state, 'focus');
+  return {
+    ...state, mode: 'focus', endsAt: null, pausedByLeave: false, suspendedFocus: null,
+    phaseDurationMs: checkpoint.phaseDurationMs, remainingMs: checkpoint.remainingMs,
+  };
 }
 
 function reconcileTimer(state: MellowTimeState, now: number): MellowTimeState {
@@ -74,19 +84,21 @@ function reconcileTimer(state: MellowTimeState, now: number): MellowTimeState {
     const nextMode = finishedFocus
       ? completedFocusInCycle === 0 ? 'longBreak' : 'shortBreak'
       : 'focus';
-    current = resetPhase({
+    const checkpoint = !finishedFocus ? current.suspendedFocus : null;
+    const completed = {
       ...current,
       completedFocusInCycle,
       completedPhases: current.completedPhases + 1,
       totalFocusSessions: current.totalFocusSessions + Number(finishedFocus),
       focusedMinutesLive,
       focusByDay,
-    }, nextMode);
+    };
+    current = nextMode === 'focus' ? resumeFocus(completed) : resetPhase(completed, nextMode);
 
-    if (!current.settings.autoAdvance) return current;
+    if (!current.settings.autoAdvance || (checkpoint && !checkpoint.wasRunning)) return current;
 
     let startsAt = endsAt;
-    if (nextMode === 'focus' && completedFocusInCycle === 0) {
+    if (nextMode === 'focus' && !checkpoint && completedFocusInCycle === 0) {
       // Skip whole cycles during a long suspension, then reconcile the last partial cycle.
       const { focusMinutes, shortBreakMinutes } = current.settings;
       const cycleMs = (focusMinutes + shortBreakMinutes) * FOCUS_CYCLE_LENGTH * 60_000;
@@ -104,7 +116,7 @@ function reconcileTimer(state: MellowTimeState, now: number): MellowTimeState {
       current.totalFocusSessions += cycles * FOCUS_CYCLE_LENGTH;
       current.completedPhases += cycles * FOCUS_CYCLE_LENGTH * 2;
     }
-    current = { ...current, endsAt: startsAt + current.phaseDurationMs };
+    current = { ...current, endsAt: startsAt + current.remainingMs };
   }
   return current;
 }
@@ -131,9 +143,16 @@ export function mellowtimeReducer(
     case 'START_REST': {
       if (!Number.isInteger(action.minutes) || action.minutes < 1 || action.minutes > 480) return state;
       const current = reconcileTimer(state, action.now);
-      // Switching early records elapsed focus, but does not count an unfinished focus session.
+      // Switching early records only elapsed focus and freezes the remaining time.
+      // If a rest is already running, do not replace the original checkpoint.
+      const suspendedFocus = current.mode === 'focus'
+        ? (current.endsAt !== null || current.remainingMs < current.phaseDurationMs
+          ? { remainingMs: current.remainingMs, phaseDurationMs: current.phaseDurationMs, wasRunning: current.endsAt !== null }
+          : null)
+        : current.suspendedFocus;
       const ready = resetPhase({
         ...current,
+        suspendedFocus,
         pausedByLeave: false,
         settings: { ...current.settings, shortBreakMinutes: action.minutes, longBreakMinutes: action.minutes },
       }, 'shortBreak');
@@ -141,7 +160,13 @@ export function mellowtimeReducer(
     }
     case 'SET_MODE': {
       const current = reconcileTimer(state, action.now);
-      return current.mode === action.mode ? current : resetPhase({ ...current, pausedByLeave: false }, action.mode);
+      if (current.mode === action.mode) return current;
+      if (action.mode === 'focus' && current.suspendedFocus) {
+        const shouldResume = current.suspendedFocus.wasRunning;
+        const focus = resumeFocus(current);
+        return shouldResume ? { ...focus, endsAt: action.now + focus.remainingMs } : focus;
+      }
+      return resetPhase({ ...current, pausedByLeave: false }, action.mode);
     }
     case 'RESET': {
       const current = reconcileTimer(state, action.now);

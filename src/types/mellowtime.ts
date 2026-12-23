@@ -57,6 +57,8 @@ export interface MellowTimeState {
   phaseDurationMs: number;
   endsAt: number | null;
   pausedByLeave: boolean;
+  /** In-memory focus checkpoint while an early, manually started rest is running. */
+  suspendedFocus: { remainingMs: number; phaseDurationMs: number; wasRunning: boolean } | null;
   completedPhases: number;
   /** Number of finished focus sessions modulo the cycle length. */
   completedFocusInCycle: number;
