@@ -32,6 +32,8 @@ export function GlassPanel({ children, style, soft = false }: GlassPanelProps) {
   );
 }
 
+const webBlur: ViewStyle & { backdropFilter: string } = { backdropFilter: 'blur(20px)' };
+
 const styles = StyleSheet.create({
   panel: {
     borderWidth: 1,
@@ -40,5 +42,5 @@ const styles = StyleSheet.create({
   },
   surface: { backgroundColor: GMColors.surfaceDark, borderColor: GMColors.border },
   soft: { backgroundColor: GMColors.surfaceDarkSoft, borderColor: GMColors.borderSoft },
-  blur: { backdropFilter: 'blur(20px)' },
+  blur: webBlur,
 });

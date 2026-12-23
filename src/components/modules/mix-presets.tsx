@@ -11,6 +11,7 @@ export default function MixPresets({ playingCount }: { playingCount: number }) {
   const dispatch = useMellowTimeDispatch();
   const presets = useMellowTimeSelector((state) => state.mixPresets);
   const { pendingSounds, playMixPreset } = useMellowTimeAudio();
+  const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
   const [removing, setRemoving] = useState<string | null>(null);
@@ -40,16 +41,26 @@ export default function MixPresets({ playingCount }: { playingCount: number }) {
   return (
     <View style={styles.section}>
       <View style={styles.row}>
-        <Text style={styles.heading} accessibilityRole="header">Bộ phối đã lưu</Text>
-        {!editing && (
-          <Pressable accessibilityRole="button" disabled={!canSave} style={[styles.button, !canSave && styles.dim]}
-            onPress={() => { setEditing(true); setRemoving(null); setFeedback(''); }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Bộ phối đã lưu (${presets.length})`}
+          accessibilityState={{ expanded }} style={styles.library}
+          onPress={() => {
+            if (expanded) { setEditing(false); setName(''); setFeedback(''); }
+            setExpanded(!expanded);
+            setRemoving(null);
+          }}>
+          <Text style={styles.heading}>Bộ phối</Text>
+          <Text style={styles.count}>{presets.length}</Text>
+          <Text style={styles.chevron} accessibilityElementsHidden>{expanded ? '▴' : '▾'}</Text>
+        </Pressable>
+        {canSave && !editing && (
+          <Pressable accessibilityRole="button" style={styles.button}
+            onPress={() => { setExpanded(true); setEditing(true); setRemoving(null); setFeedback(''); }}>
             <Text style={styles.label}>Lưu bộ phối</Text>
           </Pressable>
         )}
       </View>
-      {!editing && !presets.length && <Text style={styles.note}>Bật nhạc hoặc âm nền để lưu bộ phối.</Text>}
-      {editing && (
+      {expanded && !editing && !presets.length && <Text style={styles.note}>Chưa có bộ phối đã lưu.</Text>}
+      {expanded && editing && (
         <View style={styles.form}>
           <TextInput value={name} onChangeText={setName} style={styles.input}
             accessibilityLabel="Tên bộ phối" placeholder="Ví dụ: Đọc sách" placeholderTextColor={GMColors.textSecondary}
@@ -65,7 +76,7 @@ export default function MixPresets({ playingCount }: { playingCount: number }) {
           </View>
         </View>
       )}
-      {presets.map((preset) => (
+      {expanded && presets.map((preset) => (
         <View key={preset.id} style={styles.preset}>
           {removing === preset.id ? (
             <>
@@ -99,13 +110,18 @@ export default function MixPresets({ playingCount }: { playingCount: number }) {
           )}
         </View>
       ))}
-      {!!feedback && <Text style={styles.note} accessibilityLiveRegion="polite">{feedback}</Text>}
+      {expanded && !!feedback && <Text style={styles.note} accessibilityLiveRegion="polite">{feedback}</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: GMSpacing.xs, marginBottom: GMSpacing.md },
+  section: { gap: GMSpacing.xs, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 16,
+    borderWidth: 1, borderColor: GMColors.borderSoft, backgroundColor: GMColors.surfaceSoft },
+  library: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44 },
+  count: { color: GMColors.primarySage, fontSize: 11, backgroundColor: 'rgba(163,189,169,0.14)',
+    minWidth: 22, textAlign: 'center', paddingHorizontal: 4, paddingVertical: 3, borderRadius: GMRadii.pill },
+  chevron: { color: GMColors.textSecondary, fontSize: 15 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: GMSpacing.sm },
   heading: { color: GMColors.text, fontSize: GMType.body, fontWeight: '700', flexShrink: 1 },
   note: { color: GMColors.textSecondary, fontSize: GMType.bodySmall },
