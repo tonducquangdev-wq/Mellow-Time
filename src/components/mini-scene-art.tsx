@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import type { MiniSceneId } from '@/types/mellowtime';
 
 const artworks = {
-  oasis: require('@/assets/images/mini-oasis.svg'),
+  oasis: require('@/assets/images/mini-oasis.webp'),
   ocean: require('@/assets/images/mini-ocean.webp'),
 };
 
