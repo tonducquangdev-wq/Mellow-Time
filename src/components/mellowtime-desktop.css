@@ -177,3 +177,9 @@
   [data-desktop-card] { border-radius: 22px; }
   [data-desktop-stat-value] { font-size: 17px; }
 }
+
+@media (max-height: 545px) {
+  [data-desktop-stage] { gap: 10px; }
+  [data-desktop-card="timer"], [data-desktop-card="island"] { padding: 11px 15px; }
+  [data-desktop-card="timer"] { gap: 6px; }
+}

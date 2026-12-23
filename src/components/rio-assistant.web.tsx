@@ -17,7 +17,7 @@ const options = {
   holdMenu: true,
   personalKey: false,
   endpoint: 'https://rio-ai.pages.dev/api/rio-chat',
-  context: 'MellowTime là ứng dụng Pomodoro có đồng hồ tập trung và thời gian nghỉ tùy chỉnh trên màn hình chính. Người dùng có thể quản lý công việc, xem thống kê và chỉnh thời lượng phiên trong Cài đặt.',
+  context: 'MellowTime là ứng dụng Pomodoro có đồng hồ có thời gian tập trung (giờ, phút) và thời gian nghỉ tùy chỉnh trên màn hình chính. Người dùng có thể quản lý công việc, xem thống kê và chỉnh thời lượng phiên trong Cài đặt.',
 } as const;
 
 type RioInstance = { hide(): void; show(): void };

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GlassPanel } from '@/components/glass-panel';
-import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
+import { GMColors, GMSpacing, GMType } from '@/constants/mellowtime-theme';
 import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { usePomodoro } from '@/hooks/use-pomodoro';
 
@@ -21,12 +21,38 @@ export default function LeftPanel({ compact, dialSize, fillHeight = false, dense
   const taskTitle = useMellowTimeSelector((state) =>
     state.tasks.find((task) => task.id === state.activeTaskId)?.title,
   );
+  const focus = useMellowTimeSelector(state => state.settings.focusMinutes);
   const rest = useMellowTimeSelector(state => state.settings.shortBreakMinutes);
   const dispatch = useMellowTimeDispatch();
   const [draft, setDraft] = useState<string | null>(null);
   const value = draft ?? String(rest);
   const valid = /^\d{1,3}$/.test(value) && Number(value) >= 1 && Number(value) <= 480;
+  const [focusDraft, setFocusDraft] = useState<{ hours: string; minutes: string } | null>(null);
+  const focusValue = focusDraft ?? { hours: String(Math.floor(focus / 60)), minutes: String(focus % 60) };
+  const focusTotal = Number(focusValue.hours) * 60 + Number(focusValue.minutes);
+  const validFocus = /^\d*$/.test(focusValue.hours) && /^\d*$/.test(focusValue.minutes) &&
+    Number(focusValue.minutes) < 60 && Number.isInteger(focusTotal) && focusTotal >= 1 && focusTotal <= 480;
   const isRest = mode !== 'focus';
+
+  function saveFocus() {
+    if (focusDraft === null || !validFocus) return;
+    if (focusTotal !== focus) {
+      dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: { focusMinutes: focusTotal } });
+    }
+    setFocusDraft(null);
+  }
+  function toggleTimer() {
+    if (!isRunning && !isRest && !validFocus) return;
+    saveFocus();
+    saveRest();
+    toggle();
+  }
+  function resetTimer() {
+    saveFocus();
+    if (!validFocus) setFocusDraft(null);
+    saveRest();
+    reset();
+  }
   function saveRest() {
     if (draft === null) return;
     if (valid) {
@@ -38,6 +64,7 @@ export default function LeftPanel({ compact, dialSize, fillHeight = false, dense
     setDraft(null);
   }
   function restAction() {
+    saveFocus();
     if (isRest) { setMode('focus'); return; }
     if (!valid) return;
     startRest(Number(value));
@@ -48,19 +75,33 @@ export default function LeftPanel({ compact, dialSize, fillHeight = false, dense
 
   return (
     <Panel style={[styles.timerCard, compact && styles.compactCard, fillHeight && styles.grow, dense && styles.denseCard, minimal && styles.minimalCard]}>
-      <View style={styles.restBar}>
-        <View style={styles.restField}>
-          <Text style={styles.restLabel}>Nghỉ</Text>
-          <TextInput accessibilityLabel="Thời gian nghỉ (phút)" accessibilityHint="Từ 1 đến 480 phút"
-            value={value} onChangeText={setDraft} onBlur={saveRest}
-            onSubmitEditing={saveRest} maxLength={3} inputMode="numeric" selectTextOnFocus
-            style={[styles.restInput, !valid && styles.invalidRestInput]} />
-          <Text style={styles.restLabel}>phút</Text>
+      <View style={styles.durationBar}>
+        <View style={styles.durationGroup}>
+          <Text style={styles.durationLabel}>Tập trung</Text>
+          <View style={styles.durationFields}>
+            <TextInput accessibilityLabel="Thời gian tập trung (giờ)" accessibilityHint="Từ 0 đến 8 giờ"
+              value={focusValue.hours} onChangeText={hours => setFocusDraft({ ...focusValue, hours })}
+              onBlur={saveFocus} onSubmitEditing={saveFocus} maxLength={1} inputMode="numeric" selectTextOnFocus
+              aria-invalid={!validFocus} style={[styles.focusInput, !validFocus && styles.invalidRestInput]} />
+            <Text style={styles.restLabel}>giờ</Text>
+            <TextInput accessibilityLabel="Thời gian tập trung (phút)" accessibilityHint="Từ 0 đến 59 phút. Tổng thời gian từ 1 đến 480 phút"
+              value={focusValue.minutes} onChangeText={minutes => setFocusDraft({ ...focusValue, minutes })}
+              onBlur={saveFocus} onSubmitEditing={saveFocus} maxLength={2} inputMode="numeric" selectTextOnFocus
+              aria-invalid={!validFocus} style={[styles.focusInput, !validFocus && styles.invalidRestInput]} />
+            <Text style={styles.restLabel}>phút</Text>
+          </View>
         </View>
-        <Pressable accessibilityRole="button" disabled={!isRest && !valid}
-          onPress={restAction} style={({ pressed }) => [styles.restAction, pressed && styles.pressed, !isRest && !valid && styles.disabled]}>
-          <Text style={styles.restActionText}>{isRest ? 'Về tập trung' : 'Nghỉ ngay'}</Text>
-        </Pressable>
+        <View style={styles.durationDivider} />
+        <View style={styles.durationGroup}>
+          <Text style={styles.durationLabel}>Nghỉ</Text>
+          <View style={styles.durationFields}>
+            <TextInput accessibilityLabel="Thời gian nghỉ (phút)" accessibilityHint="Từ 1 đến 480 phút"
+              value={value} onChangeText={setDraft} onBlur={saveRest}
+              onSubmitEditing={saveRest} maxLength={3} inputMode="numeric" selectTextOnFocus
+              aria-invalid={!valid} style={[styles.restInput, !valid && styles.invalidRestInput]} />
+            <Text style={styles.restLabel}>phút</Text>
+          </View>
+        </View>
       </View>
 
       <View style={[styles.timerBody, compact && styles.timerBodyCompact, fillHeight && styles.grow, dense && styles.denseBody, minimal && styles.minimalBody]}>
@@ -76,13 +117,17 @@ export default function LeftPanel({ compact, dialSize, fillHeight = false, dense
 
         <View style={[styles.details, compact && styles.detailsCompact]}>
           <View style={styles.controlsRow}>
-            <Pressable style={({ pressed }) => [styles.btnStart, isRunning && styles.btnStartRunning, pressed && styles.pressed]}
-              onPress={toggle} accessibilityRole="button">
+            <Pressable style={({ pressed }) => [styles.btnStart, isRunning && styles.btnStartRunning, !isRunning && !isRest && !validFocus && styles.disabled, pressed && styles.pressed]}
+              onPress={toggleTimer} disabled={!isRunning && !isRest && !validFocus} accessibilityRole="button">
               <Text style={styles.btnText}>{isRunning ? 'Tạm dừng' : progress > 0 ? 'Tiếp tục' : 'Bắt đầu'}</Text>
             </Pressable>
             <Pressable style={({ pressed }) => [styles.btnReset, pressed && styles.pressed]}
-              onPress={reset} accessibilityRole="button">
+              onPress={resetTimer} accessibilityRole="button">
               <Text style={styles.btnTextReset}>Đặt lại</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" disabled={!isRest && !valid}
+              onPress={restAction} style={({ pressed }) => [styles.restAction, pressed && styles.pressed, !isRest && !valid && styles.disabled]}>
+              <Text style={styles.restActionText}>{isRest ? 'Về tập trung' : 'Nghỉ ngay'}</Text>
             </Pressable>
           </View>
 
@@ -119,16 +164,22 @@ const styles = StyleSheet.create({
   denseBody: { gap: 16 },
   dialSlot: { flexGrow: 1, justifyContent: 'center' },
   compactCard: { padding: GMSpacing.sm, gap: GMSpacing.sm },
-  restBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, alignSelf: 'center' },
-  restField: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  restLabel: { color: GMColors.textSecondary, fontSize: 13, fontWeight: '600' },
-  restInput: { width: 52, height: 44, paddingHorizontal: 4, borderRadius: 12, borderWidth: 1,
+  durationBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 11, alignSelf: 'center' },
+  durationGroup: { alignItems: 'center', gap: 3 },
+  durationLabel: { color: GMColors.textSecondary, fontSize: 12, fontWeight: '700' },
+  durationFields: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  durationDivider: { width: 1, height: 36, backgroundColor: GMColors.borderSoft },
+  restLabel: { color: GMColors.textSecondary, fontSize: 12, fontWeight: '600' },
+  focusInput: { width: 44, height: 44, paddingHorizontal: 3, borderRadius: 11, borderWidth: 1,
+    borderColor: GMColors.border, color: GMColors.text, backgroundColor: GMColors.surfaceSoft,
+    textAlign: 'center', fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  restInput: { width: 52, height: 44, paddingHorizontal: 3, borderRadius: 11, borderWidth: 1,
     borderColor: GMColors.border, color: GMColors.text, backgroundColor: GMColors.surfaceSoft,
     textAlign: 'center', fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
   invalidRestInput: { borderColor: '#EBA58C' },
-  restAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: GMRadii.pill,
+  restAction: { minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 9, borderRadius: 15,
     borderWidth: 1, borderColor: GMColors.borderAccent, backgroundColor: GMColors.surfaceSoft },
-  restActionText: { color: GMColors.accent, fontSize: 13, fontWeight: '700' },
+  restActionText: { color: GMColors.accent, fontSize: 12, fontWeight: '700', textAlign: 'center' },
   disabled: { opacity: 0.45 },
   timerBody: { alignItems: 'center', gap: GMSpacing.lg },
   timerBodyCompact: { flexDirection: 'row', gap: GMSpacing.md },
@@ -142,7 +193,7 @@ const styles = StyleSheet.create({
   controlsRow: { flexDirection: 'row', gap: 8 },
   btnStart: { flex: 1, minHeight: 48, paddingHorizontal: 10, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: GMColors.accent },
   btnStartRunning: { backgroundColor: GMColors.primarySage },
-  btnReset: { minWidth: 72, paddingHorizontal: 8, minHeight: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: GMColors.border, backgroundColor: GMColors.surfaceSoft },
+  btnReset: { minWidth: 62, paddingHorizontal: 8, minHeight: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: GMColors.border, backgroundColor: GMColors.surfaceSoft },
   btnText: { fontSize: GMType.body, fontWeight: '800', color: GMColors.onAccent, textAlign: 'center' },
   btnTextReset: { fontSize: GMType.bodySmall, fontWeight: '700', color: GMColors.text },
   pressed: { opacity: 0.72 },

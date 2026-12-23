@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useMellowTimeAudio } from '@/audio/mellowtime-audio';
 import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
 import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
-import { TIMER_MODES, type TimerModeInfo } from '@/types/mellowtime';
 import { useDesktopWorkspace } from '@/hooks/use-desktop-workspace';
 import { MiniSceneArt } from '@/components/mini-scene-art';
 import WorkspaceBackup from './workspace-backup';
@@ -40,13 +39,6 @@ export default function SettingsPanel() {
             onPress={() => dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(),
               settings: { miniSceneMotion: !(settings.miniSceneMotion ?? true) } })} />
         )}
-      </View>
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Thời gian tập trung</Text>
-        <Text style={styles.note}>Từ 1 đến 480 phút. Nếu đang giữa phiên, thời lượng mới áp dụng ở phiên sau hoặc khi bấm Đặt lại.</Text>
-        {TIMER_MODES.filter(mode => mode.id === 'focus').map((mode) => (
-          <DurationField key={mode.id} mode={mode} savedMinutes={settings[mode.durationKey]} />
-        ))}
       </View>
       {!desktop && <View style={styles.section}>
         <Text style={styles.sectionTitle}>Âm thanh</Text>
@@ -110,50 +102,6 @@ function isInstalledWebApp() {
   return window.matchMedia('(display-mode: standalone)').matches || appleNavigator.standalone === true;
 }
 
-function DurationField({ mode, savedMinutes }: { mode: TimerModeInfo; savedMinutes: number }) {
-  const dispatch = useMellowTimeDispatch();
-  const [hours, setHours] = useState(String(Math.floor(savedMinutes / 60)));
-  const [minutes, setMinutes] = useState(String(savedMinutes % 60));
-  const [showError, setShowError] = useState(false);
-  const total = Number(hours) * 60 + Number(minutes);
-  const valid = /^\d*$/.test(hours) && /^\d*$/.test(minutes) && Number(minutes) < 60 &&
-    Number.isSafeInteger(total) && total >= 1 && total <= 480;
-
-  function save() {
-    setShowError(!valid);
-    if (valid && total !== savedMinutes) {
-      dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: { [mode.durationKey]: total } });
-    }
-  }
-
-  return (
-    <View style={styles.duration}>
-      <Text style={styles.toggleLabel}>{mode.label}</Text>
-      <View style={styles.durationRow}>
-        <View style={styles.field}>
-          <Text style={styles.note}>Giờ</Text>
-          <TextInput value={hours} onChangeText={setHours} onBlur={save} inputMode="numeric"
-            accessibilityLabel={mode.label + ' – Giờ'} style={styles.input} />
-        </View>
-        <View style={styles.field}>
-          <Text style={styles.note}>Phút</Text>
-          <TextInput value={minutes} onChangeText={setMinutes} onBlur={save} inputMode="numeric"
-            accessibilityLabel={mode.label + ' – Phút'} style={styles.input} />
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={'Lưu thời lượng ' + mode.label}
-          onPress={save} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
-          <Text style={styles.buttonLabel}>Lưu</Text>
-        </Pressable>
-      </View>
-      {showError && !valid && (
-        <Text style={styles.error} accessibilityLiveRegion="polite">
-          Nhập số nguyên, phần phút từ 0 đến 59 và tổng thời lượng từ 1 đến 480 phút.
-        </Text>
-      )}
-    </View>
-  );
-}
-
 function SettingsSwitch({ label, checked, onPress }: {
   label: string;
   checked: boolean;
@@ -193,13 +141,6 @@ const styles = StyleSheet.create({
   toggleThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#ffffff', left: 2, top: 2, position: 'absolute' },
   toggleThumbOn: { left: 'auto', right: 2 },
   note: { fontSize: GMType.bodySmall, color: GMColors.textSecondary },
-  duration: { marginTop: GMSpacing.sm, gap: GMSpacing.xs },
-  durationRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: GMSpacing.xs },
-  field: { flexGrow: 1, flexBasis: 48, gap: GMSpacing.xs },
-  input: {
-    minHeight: 44, borderRadius: GMRadii.card, borderColor: GMColors.border,
-    borderWidth: 1, paddingHorizontal: GMSpacing.sm, color: GMColors.text, backgroundColor: GMColors.surfaceSoft,
-  },
   saveButton: {
     minHeight: 44, justifyContent: 'center', paddingHorizontal: GMSpacing.sm,
     borderWidth: 1, borderColor: GMColors.borderAccent, borderRadius: GMRadii.pill,
