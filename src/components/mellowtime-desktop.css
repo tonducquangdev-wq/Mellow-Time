@@ -171,10 +171,6 @@
   border-color: rgb(190 217 185 / 17%);
 }
 
-[data-desktop-card="island"]:not(:has([data-mini-scene-mode="3d"])) [data-desktop-scene-hint] {
-  visibility: hidden;
-}
-
 @media (max-height: 640px) {
   [data-desktop-header] { min-height: 54px; }
   [data-desktop-title] { font-size: clamp(28px, 3.15vw, 40px); }

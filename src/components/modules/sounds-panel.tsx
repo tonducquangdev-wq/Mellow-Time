@@ -5,6 +5,7 @@ import { useMellowTimeAudio } from '@/audio/mellowtime-audio';
 import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import MixPresets from './mix-presets';
 import SoundVolume from './sound-volume';
+import { useDesktopWorkspace } from '@/hooks/use-desktop-workspace';
 import { GMColors, GMRadii, GMType } from '@/constants/mellowtime-theme';
 
 function soundIconName(icon: string): SymbolViewProps['name'] {
@@ -26,6 +27,7 @@ const categories = [
 ] as const;
 
 export default function SoundsPanel({ fillHeight = false }: { fillHeight?: boolean }) {
+  const desktop = useDesktopWorkspace();
   const [category, setCategory] = useState<(typeof categories)[number]['id']>('music');
   const dispatch = useMellowTimeDispatch();
   const { ambientError, pendingSounds, toggleAmbient, stopAllAmbient } = useMellowTimeAudio();
@@ -37,10 +39,10 @@ export default function SoundsPanel({ fillHeight = false }: { fillHeight?: boole
 
   return (
     <View style={[styles.panel, stretchMusic && styles.grow]}>
-      <View style={styles.intro}>
+      {(!desktop || mixing) && <View style={desktop ? styles.activeMixBar : styles.intro}>
         <View style={styles.introCopy}>
-          {!fillHeight && <Text style={styles.eyebrow}>BỘ TRỘN ÂM</Text>}
-          <Text style={styles.title} accessibilityRole="header">Âm thanh</Text>
+          {!desktop && !fillHeight && <Text style={styles.eyebrow}>BỘ TRỘN ÂM</Text>}
+          {!desktop && <Text style={styles.title} accessibilityRole="header">Âm thanh</Text>}
           <View style={styles.status}>
             <View style={[styles.dot, mixing && styles.dotLive]} />
             <Text accessibilityLiveRegion="polite" style={styles.mixCount}>
@@ -55,7 +57,7 @@ export default function SoundsPanel({ fillHeight = false }: { fillHeight?: boole
             <Text style={styles.stopAllText}>Tắt tất cả</Text>
           </Pressable>
         )}
-      </View>
+      </View>}
       {ambientError && <Text accessibilityLiveRegion="polite" style={styles.error}>Không phát được {ambientError}. Thử nhấn Phát lại.</Text>}
       <View style={styles.categoryRow}>
         {categories.map(({ id, label }) => (
@@ -80,7 +82,7 @@ export default function SoundsPanel({ fillHeight = false }: { fillHeight?: boole
                 </View>
                 <View style={styles.cardInfo}>
                   <Text style={styles.soundName}>{sound.name}</Text>
-                  <Text style={styles.soundDesc} numberOfLines={2}>{loading ? 'Đang tải…' : sound.description}</Text>
+                  {(loading || !desktop) && <Text style={styles.soundDesc} numberOfLines={2}>{loading ? 'Đang tải…' : sound.description}</Text>}
                 </View>
                 <Pressable style={({ pressed }) => [styles.playBtn, sound.playing && styles.playBtnPlaying, pressed && styles.pressed]}
                   onPress={() => toggleAmbient(sound.id)} accessibilityRole="button"
@@ -110,6 +112,7 @@ const styles = StyleSheet.create({
     padding: 17, borderRadius: GMRadii.card, borderWidth: 1, borderColor: 'rgba(163,189,169,0.22)',
     backgroundColor: 'rgba(95, 130, 107, 0.17)',
   },
+  activeMixBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   introCopy: { flexGrow: 1, flexShrink: 1, minWidth: 130 },
   eyebrow: { color: GMColors.primarySage, fontWeight: '800', letterSpacing: 2, fontSize: 10, marginBottom: 3 },
   title: { fontSize: 29, letterSpacing: -0.8, fontWeight: '800', color: GMColors.text, marginBottom: 8 },

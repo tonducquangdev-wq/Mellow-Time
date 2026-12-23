@@ -159,7 +159,6 @@ function Layout() {
               </View>
               <View {...{ dataSet: { desktopCard: 'island', sceneTheme: scene } }}>
                 <View style={styles.sceneHeading}>
-                  <Text {...{ dataSet: { desktopKicker: '' } }}>TIỂU CẢNH 3D</Text>
                   <Text accessibilityRole="header" aria-level={2} {...{ dataSet: { desktopSceneTitle: '' } }}>
                     {scene === 'oasis' ? 'Oasis' : 'Ocean'}
                   </Text>
@@ -169,7 +168,6 @@ function Layout() {
                 </View>
                 <View {...{ dataSet: { desktopDelimit: '' } }}>
                   <Text {...{ dataSet: { desktopSmall: '' } }}>{scene === 'oasis' ? 'Đảo cọ' : 'Hải đăng'}</Text>
-                  <Text {...{ dataSet: { desktopSmall: '', desktopSceneHint: '' } }}>↔ Kéo để xoay</Text>
                 </View>
               </View>
             </View>

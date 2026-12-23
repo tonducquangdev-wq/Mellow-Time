@@ -1,14 +1,17 @@
 import { useState } from 'react';
+import { SymbolView } from 'expo-symbols';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useMellowTimeAudio } from '@/audio/mellowtime-audio';
 import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
 import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { TIMER_MODES, type TimerModeInfo } from '@/types/mellowtime';
+import { useDesktopWorkspace } from '@/hooks/use-desktop-workspace';
 import { MiniSceneArt } from '@/components/mini-scene-art';
 import WorkspaceBackup from './workspace-backup';
 
 export default function SettingsPanel() {
+  const desktop = useDesktopWorkspace();
   const dispatch = useMellowTimeDispatch();
   const settings = useMellowTimeSelector((state) => state.settings);
   const [showGuide, setShowGuide] = useState(false);
@@ -45,7 +48,7 @@ export default function SettingsPanel() {
           <DurationField key={mode.id} mode={mode} savedMinutes={settings[mode.durationKey]} />
         ))}
       </View>
-      <View style={styles.section}>
+      {!desktop && <View style={styles.section}>
         <Text style={styles.sectionTitle}>Âm thanh</Text>
         <SettingsSwitch label="Âm thanh hoàn thành" checked={settings.completionSound}
           onPress={() => dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: { completionSound: !settings.completionSound } })} />
@@ -55,9 +58,22 @@ export default function SettingsPanel() {
           <Text style={styles.buttonLabel}>Nghe thử</Text>
         </Pressable>
         {previewFailed && <Text accessibilityLiveRegion="polite" style={styles.error}>Không phát được chuông. Hãy thử lại.</Text>}
-      </View>
+      </View>}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Hoàn thành phiên</Text>
+        {desktop ? (
+          <View style={styles.phaseHeading}>
+            <Text style={styles.sectionTitle}>Hoàn thành phiên</Text>
+            <Pressable accessibilityRole="button"
+              accessibilityLabel={settings.completionSound ? 'Tắt chuông hết phiên' : 'Bật chuông hết phiên'}
+              onPress={() => dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: { completionSound: !settings.completionSound } })}
+              style={({ pressed }) => [styles.chimeIcon, pressed && styles.pressed]}>
+              <SymbolView name={settings.completionSound
+                ? { ios: 'bell', android: 'notifications', web: 'notifications' }
+                : { ios: 'bell.slash', android: 'notifications_off', web: 'notifications_off' }}
+                size={18} tintColor={settings.completionSound ? GMColors.accent : GMColors.textSecondary} />
+            </Pressable>
+          </View>
+        ) : <Text style={styles.sectionTitle}>Hoàn thành phiên</Text>}
         <SettingsSwitch label="Tự động chuyển phiên" checked={settings.autoAdvance}
           onPress={() => dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: { autoAdvance: !settings.autoAdvance } })} />
       </View>
@@ -165,6 +181,9 @@ const styles = StyleSheet.create({
   title: { fontSize: 26, fontWeight: '700', color: GMColors.text, marginBottom: GMSpacing.md },
   section: { marginBottom: GMSpacing.lg },
   sectionTitle: { fontSize: GMType.caption, fontWeight: '700', color: GMColors.textSecondary, letterSpacing: 0.5, marginBottom: GMSpacing.xs },
+  phaseHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  chimeIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: GMColors.borderSoft, borderRadius: GMRadii.pill },
   toggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: GMSpacing.md },
   toggleLabel: { flexShrink: 1, fontSize: GMType.body, color: GMColors.text },
   toggleButton: { minWidth: 48, minHeight: 44, justifyContent: 'center' },
