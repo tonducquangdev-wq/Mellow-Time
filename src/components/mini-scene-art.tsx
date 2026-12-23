@@ -3,7 +3,7 @@ import type { MiniSceneId } from '@/types/mellowtime';
 
 const artworks = {
   oasis: require('@/assets/images/mini-oasis.svg'),
-  ocean: require('@/assets/images/mini-ocean.svg'),
+  ocean: require('@/assets/images/mini-ocean.webp'),
 };
 
 export function MiniSceneArt({ scene, size }: { scene: MiniSceneId; size: number }) {

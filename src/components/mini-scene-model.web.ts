@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { buildOceanIsland } from './ocean-island.web';
 import type { MiniSceneId } from '@/types/mellowtime';
 
 export function createMiniScene(canvas: HTMLCanvasElement, id: MiniSceneId) {
@@ -43,10 +44,10 @@ export function createMiniScene(canvas: HTMLCanvasElement, id: MiniSceneId) {
   }
 
   const isOcean = id === 'ocean';
-  cone(2.0, 1.91, 0.27, 0, -0.23, 0, isOcean ? 0x2b7888 : 0x3a988e).scale.z = 0.9;
-  const water = cone(2.04, 2.00, 0.10, 0, -0.05, 0, isOcean ? 0x54bbcf : 0x73cdb8);
-  water.scale.z = 0.9;
-
+  if (!isOcean) {
+    cone(2.0, 1.91, 0.27, 0, -0.23, 0, 0x3a988e).scale.z = 0.9;
+    cone(2.04, 2.00, 0.10, 0, -0.05, 0, 0x73cdb8).scale.z = 0.9;
+  }
   function ripple(x: number, z: number, size: number) {
     const ring = new T.Mesh(new T.TorusGeometry(size, 0.012, 6, 28), new T.MeshBasicMaterial({
       color: 0xd4fff0, transparent: true, opacity: 0.5, depthWrite: false,
@@ -56,73 +57,15 @@ export function createMiniScene(canvas: HTMLCanvasElement, id: MiniSceneId) {
     root.add(ring);
     ripples.push(ring);
   }
-  ripple(-1.39, 0.74, 0.22);
-  ripple(1.36, 0.74, 0.19);
-  ripple(0.22, 1.39, 0.21);
   let animateDetails: (time: number) => void;
-
   if (isOcean) {
-    const rock = mesh(new T.DodecahedronGeometry(1.28, 0), 0x627986, 0.04, 0.15, -0.19);
-    rock.scale.set(1.11, 0.48, 0.86);
-    rock.rotation.y = 0.4;
-    const grass = sphere(0.04, 0.45, -0.20, 0.89, 0.20, 0.69, 0x83a784);
-    grass.rotation.y = 0.14;
-    sphere(-0.89, 0.12, 0.43, 0.45, 0.24, 0.42, 0x788b91);
-    sphere(0.91, 0.07, 0.10, 0.38, 0.17, 0.31, 0x899497);
-    const x = 0.13, z = -0.23;
-    cone(0.33, 0.39, 0.18, x, 0.65, z, 0xddd2ac);
-    cone(0.27, 0.36, 1.06, x, 1.25, z, 0xffedd1);
-    cone(0.345, 0.364, 0.20, x, 0.85, z, 0xac5142);
-    cone(0.29, 0.314, 0.25, x, 1.49, z, 0xb75646);
-    cone(0.36, 0.33, 0.073, x, 1.79, z, 0x334d59);
-    const lantern = cone(0.225, 0.225, 0.25, x, 1.96, z, 0xffcf72, root, 12);
-    lantern.material = new T.MeshStandardMaterial({ color: 0xffdc85, emissive: 0xffc267, emissiveIntensity: 0.75 });
-
-    const beacon = new T.Group();
-    beacon.position.set(x, 1.96, z);
-    root.add(beacon);
-    const beamLength = 1.78;
-    const beam = new T.Mesh(
-      new T.CylinderGeometry(0.038, 0.32, beamLength, 24, 1, true),
-      new T.ShaderMaterial({
-        transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-        vertexShader: `
-          varying vec2 beamUv;
-          varying vec3 viewNormal;
-          varying vec3 sight;
-          void main() {
-            beamUv = uv;
-            vec4 viewPos = modelViewMatrix * vec4(position, 1.0);
-            sight = -viewPos.xyz;
-            viewNormal = normalMatrix * normal;
-            gl_Position = projectionMatrix * viewPos;
-          }`,
-        fragmentShader: `
-          varying vec2 beamUv;
-          varying vec3 viewNormal;
-          varying vec3 sight;
-          void main() {
-            float along = smoothstep(0.0, 0.62, beamUv.y);
-            float edge = smoothstep(0.1, 0.85, dot(normalize(viewNormal), normalize(sight)));
-            gl_FragColor = vec4(1.0, 0.77, 0.38, along * edge * 0.48);
-          }`,
-      }),
-    );
-    const direction = new T.Vector3(0.28, -0.15, 1).normalize();
-    beam.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), direction.clone().negate());
-    beam.position.copy(direction.multiplyScalar(beamLength / 2 + 0.12));
-    beacon.add(beam);
-    animateDetails = t => { beacon.rotation.y = 1.18 + t * 2 * Math.PI / 18; };
-    for (let i = 0; i < 6; i++) {
-      const a = i * Math.PI / 3;
-      cone(0.017, 0.017, 0.27, x + Math.sin(a) * 0.23, 1.96, z + Math.cos(a) * 0.23, 0x415b61, root, 6);
-    }
-    cone(0.04, 0.34, 0.27, x, 2.20, z, 0xb85444, root, 12);
-    sphere(x, 2.36, z, 0.065, 0.065, 0.065, 0xf5dba1);
-    const door = mesh(new T.BoxGeometry(0.13, 0.22, 0.038), 0x315a61, x, 0.80, z + 0.35);
-    door.rotation.x = -0.07;
-    mesh(new T.BoxGeometry(0.10, 0.15, 0.03), 0x527984, x, 1.28, z + 0.32);
+    camera.position.set(5.8, 6.9, 8.6);
+    camera.lookAt(0, 0.60, 0);
+    animateDetails = buildOceanIsland(root);
   } else {
+    ripple(-1.39, 0.74, 0.22);
+    ripple(1.36, 0.74, 0.19);
+    ripple(0.22, 1.39, 0.21);
     sphere(0.05, 0.025, -0.04, 1.55, 0.30, 1.22, 0xd2a46c);
     sphere(0.05, 0.16, -0.06, 1.41, 0.22, 1.10, 0xf0ce8b);
     sphere(-0.45, 0.32, 0.24, 0.57, 0.065, 0.36, 0xe5b876);
@@ -224,7 +167,7 @@ export function createMiniScene(canvas: HTMLCanvasElement, id: MiniSceneId) {
     },
     resize(width: number, height: number, time: number, spinTime: number) {
       if (!width || !height) return;
-      const y = 2.36;
+      const y = isOcean ? 2.42 : 2.36;
       const x = y * width / height;
       camera.left = -x; camera.right = x; camera.bottom = -y; camera.top = y;
       camera.updateProjectionMatrix();
