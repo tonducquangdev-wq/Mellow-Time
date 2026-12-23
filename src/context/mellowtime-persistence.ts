@@ -49,6 +49,10 @@ export function restoreWorkspace(raw: string, initial: MellowTimeState): MellowT
     if (typeof value === 'boolean') settings[key] = value;
   }
 
+  if (data.settings.miniScene === 'oasis' || data.settings.miniScene === 'ocean') {
+    settings.miniScene = data.settings.miniScene;
+  }
+
   const savedActiveTaskId = data.activeTaskId;
   const activeTaskId = savedActiveTaskId === null ? null
     : typeof savedActiveTaskId === 'string' && tasks.some((task) => task.id === savedActiveTaskId && !task.completed)

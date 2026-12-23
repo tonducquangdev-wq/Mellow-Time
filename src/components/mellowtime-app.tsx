@@ -1,21 +1,21 @@
 import { Image } from 'expo-image';
+import { useKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Dimensions, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SymbolView } from 'expo-symbols';
+import { useCallback, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { MellowTimeAudioProvider } from '@/audio/mellowtime-audio';
-import { GlassPanel } from '@/components/glass-panel';
-import MobileWorkspace, { useWorkspaceTab } from '@/components/mobile-workspace';
-import DeepFocusScreen from '@/components/timer/deep-focus-screen';
-import WideWorkspace from '@/components/wide-workspace';
-import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
+import { MellowTimeAudioProvider, useMellowTimeAudio } from '@/audio/mellowtime-audio';
+import MiniScene from '@/components/mini-scene';
+import RightPanel from '@/components/right-panel';
+import LeftPanel from '@/components/timer/left-panel';
+import ToolsDrawer from '@/components/tools-drawer';
+import { GMColors, GMRadii } from '@/constants/mellowtime-theme';
 import { MellowTimeProvider, useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { useHasMounted } from '@/hooks/use-has-mounted';
-import { getPanelLayoutProps } from '@/types/layout';
 
 const ViewportShell = Platform.OS === 'web' ? View : SafeAreaView;
-
 const backgroundImage = Platform.OS === 'web' ? require('@/assets/images/background.png') : null;
 
 export default function MellowTimeApp() {
@@ -26,145 +26,122 @@ export default function MellowTimeApp() {
   );
 }
 
+function KeepAwake() {
+  useKeepAwake('mellowtime-pomodoro', { suppressDeactivateWarnings: true });
+  return null;
+}
+
 function PausedBanner() {
   const pausedByLeave = useMellowTimeSelector((state) => state.pausedByLeave);
   const dispatch = useMellowTimeDispatch();
   if (!pausedByLeave) return null;
 
   return (
-    <GlassPanel style={styles.pauseBanner}>
-      <Text accessibilityLiveRegion="polite" style={styles.pauseMessage}>
-        Đã tạm dừng vì bạn vừa rời ứng dụng
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => dispatch({ type: 'TOGGLE_RUNNING', now: Date.now() })}
-        style={({ pressed }) => [styles.resumeButton, pressed && styles.pressed]}
-      >
-        <Text style={styles.resumeLabel}>Tiếp tục</Text>
+    <View style={styles.pauseBanner}>
+      <Text accessibilityLiveRegion="polite" style={styles.pauseMessage}>Đã tạm dừng khi bạn rời ứng dụng.</Text>
+      <Pressable accessibilityRole="button" onPress={() => dispatch({ type: 'TOGGLE_RUNNING', now: Date.now() })}
+        style={({ pressed }) => [styles.resumeButton, pressed && styles.pressed]}>
+        <Text style={styles.resumeLabel}>Tiếp tục phiên</Text>
       </Pressable>
-    </GlassPanel>
+    </View>
   );
+}
+
+function PlayingBadge() {
+  const count = useMellowTimeSelector(state => state.sounds.reduce((total, item) => total + Number(item.playing), 0));
+  const { pendingSounds, stopAllAmbient } = useMellowTimeAudio();
+  if (!count && !pendingSounds.length) return null;
+  return <View style={styles.playingBadge}>
+    <Text style={styles.playingLabel} accessibilityLiveRegion="polite">
+      {count ? `♪  ${count} lớp đang phát` : 'Đang tải âm thanh…'}
+    </Text>
+    <Pressable accessibilityRole="button" accessibilityLabel="Tắt tất cả âm thanh" style={styles.stop}
+      onPress={stopAllAmbient}><Text style={styles.stopLabel}>Tắt</Text></Pressable>
+  </View>;
 }
 
 function Layout() {
   const mounted = useHasMounted();
-  const activeTab = useWorkspaceTab();
-  const isRunning = useMellowTimeSelector((state) => state.endsAt !== null);
-  const [focusPreference, setFocusPreference] = useState<'open' | 'dismissed' | null>(null);
-  const entryRef = useRef<ComponentRef<typeof Pressable>>(null);
-  const actionRef = useRef<ComponentRef<typeof Pressable>>(null);
-  const exitRef = useRef<ComponentRef<typeof Pressable>>(null);
-  const nextFocus = useRef<'entry' | 'timer' | 'exit' | null>(null);
+  const dispatch = useMellowTimeDispatch();
+  const scene = useMellowTimeSelector(state => state.settings.miniScene ?? 'oasis');
+  const keepAwake = useMellowTimeSelector(state => state.settings.keepScreenAwake && state.endsAt !== null);
+  const [open, setOpen] = useState(false);
   const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const availableWidth = width - insets.left - insets.right;
-  const layoutWidth = Platform.OS === 'web' && !mounted ? 1100 : availableWidth;
-  // Android can report a shorter window while the keyboard is open.
-  const layoutHeight = Platform.OS === 'android'
-    ? Dimensions.get('screen').height
-    : Platform.OS === 'web' && !mounted ? 800 : height;
-  const { isMobileLandscape, isDesktop, isWide } = getPanelLayoutProps(layoutWidth, layoutHeight);
-  const flushWebNav = Platform.OS === 'web' && !isWide;
-  const deep = focusPreference === 'open'
-    || (focusPreference === null && !isWide && activeTab === 'focus' && isRunning);
-  const webViewport = Platform.OS === 'web' ? {
-    dataSet: { mellowViewport: deep ? 'focus' : isWide ? 'desktop' : 'mobile' },
-  } : {};
-
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const target = nextFocus.current;
-    nextFocus.current = null;
-    if (target === 'entry') entryRef.current?.focus();
-    if (target === 'timer') actionRef.current?.focus();
-    if (target === 'exit') exitRef.current?.focus();
-    if (deep) {
-      const notify = () => document.dispatchEvent(new Event('mellow-focus-visibility'));
-      notify();
-      return () => { queueMicrotask(notify); };
-    }
-  }, [deep]);
-
-  const openFocus = () => {
-    nextFocus.current = 'exit';
-    setFocusPreference('open');
-  };
-
-  const closeFocus = useCallback(() => {
-    nextFocus.current = 'entry';
-    setFocusPreference(isRunning ? 'dismissed' : null);
-  }, [isRunning]);
-
-  function onTimerAction() {
-    if (focusPreference === 'open' || isWide) return;
-    if (deep || !isRunning) nextFocus.current = 'timer';
-    if (!isRunning) setFocusPreference(null);
-  }
+  const layoutWidth = Platform.OS === 'web' && !mounted ? 1024 : width;
+  const isWide = layoutWidth >= 760;
+  const short = height > 0 && height < 545;
+  const clockSize = isWide ? short ? 176 : 258 : short ? 152 : 187;
+  const sceneSize = isWide ? short ? 177 : 220 : short ? 128 : 151;
+  const webViewport = Platform.OS === 'web' ? { dataSet: { mellowViewport: 'home' } } : {};
+  const closeTools = useCallback(() => setOpen(false), []);
+  const showSettings = useCallback(() => {
+    dispatch({ type: 'SET_MODULE', module: 'settings' });
+    setOpen(true);
+  }, [dispatch]);
 
   return (
-    <ViewportShell {...webViewport} style={[styles.safe, deep && styles.focusSafe]}>
+    <ViewportShell {...webViewport} style={styles.safe}>
       <StatusBar style="light" />
-      {isWide && !deep && (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {backgroundImage && (
-            <Image source={backgroundImage} style={StyleSheet.absoluteFill} contentFit="cover" />
-          )}
-          <View style={styles.backgroundOverlay} />
-          <View style={[styles.blob, { left: -70, top: -70 }]} />
-          <View style={[styles.blob, { right: -90, top: -30 }]} />
-          <View style={[styles.blob, { bottom: -50, left: -50 }]} />
+      {Platform.OS !== 'web' && keepAwake && <KeepAwake />}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        {backgroundImage && <Image source={backgroundImage} style={StyleSheet.absoluteFill} contentFit="cover" />}
+        <View style={styles.backgroundOverlay} />
+      </View>
+      <View style={styles.header}>
+        <View style={styles.brand}>
+          <Image source={require('@/assets/images/mellow-brand.png')} style={styles.logo} contentFit="contain" accessible={false} />
+          <Text accessibilityRole="header" style={styles.wordmark}>Mellow Time</Text>
         </View>
-      )}
-      <KeyboardAvoidingView
-        style={styles.fill}
-        enabled={Platform.OS === 'ios'}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        {deep ? (
-          <DeepFocusScreen width={layoutWidth} height={height - insets.top - insets.bottom}
-            actionRef={actionRef} exitRef={exitRef} onAction={onTimerAction} onExit={closeFocus} />
-        ) : (
-          <>
-            <PausedBanner />
-            {isWide ? (
-              <WideWorkspace width={layoutWidth} height={layoutHeight} stacked={!isDesktop}
-                entryRef={entryRef} onOpenFocus={openFocus} />
-            ) : (
-              <MobileWorkspace active={activeTab} width={availableWidth} landscape={isMobileLandscape}
-                flushWebNav={flushWebNav} entryRef={entryRef} onOpenFocus={openFocus}
-                timerAction={actionRef} onTimerAction={onTimerAction} />
-            )}
-          </>
-        )}
-      </KeyboardAvoidingView>
+        <Pressable accessibilityRole="button" accessibilityLabel="Mở công cụ và cài đặt"
+          aria-haspopup="dialog" aria-expanded={open} onPress={showSettings}
+          style={({ pressed }) => [styles.gear, pressed && styles.pressed]}>
+          <SymbolView name={{ ios: 'gearshape', android: 'settings', web: 'settings' }} size={22} tintColor={GMColors.accent} />
+        </Pressable>
+      </View>
+      <PausedBanner />
+      <ScrollView style={styles.fill} contentContainerStyle={styles.stageScroll} contentInsetAdjustmentBehavior="never">
+        <View style={[styles.stage, isWide && styles.stageWide]}>
+          <View style={[styles.timer, isWide && styles.timerWide]}>
+            <LeftPanel compact={false} minimal dialSize={clockSize} />
+            <PlayingBadge />
+          </View>
+          <View style={[styles.scene, isWide && styles.sceneWide]}>
+            <MiniScene scene={scene} size={sceneSize} paused={open} />
+          </View>
+        </View>
+      </ScrollView>
+      <ToolsDrawer open={open} onClose={closeTools}>
+        <RightPanel />
+      </ToolsDrawer>
     </ViewportShell>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: GMColors.background, overflow: 'hidden' },
-  focusSafe: { backgroundColor: '#08151d' },
   fill: { flex: 1 },
   backgroundOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(12, 28, 23, 0.73)' },
-  blob: { position: 'absolute', width: 240, height: 240, borderRadius: 120, backgroundColor: GMColors.blobForest },
-  pauseBanner: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: GMSpacing.xs,
-    marginHorizontal: GMSpacing.md,
-    paddingHorizontal: GMSpacing.sm,
-    paddingVertical: GMSpacing.xs,
-  },
-  pauseMessage: { flexGrow: 1, flexShrink: 1, color: GMColors.text, fontSize: GMType.bodySmall },
-  resumeButton: {
-    minHeight: 44,
-    justifyContent: 'center',
-    borderRadius: GMRadii.pill,
-    backgroundColor: GMColors.accent,
-    paddingHorizontal: GMSpacing.sm,
-  },
-  resumeLabel: { color: GMColors.onAccent, fontWeight: '700' },
+  header: { minHeight: 54, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  brand: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  logo: { width: 35, height: 35 },
+  wordmark: { color: GMColors.text, fontSize: 20, letterSpacing: -0.6, fontWeight: '800' },
+  gear: { width: 44, height: 44, borderRadius: GMRadii.pill, borderWidth: 1, borderColor: GMColors.border,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: GMColors.surfaceStrong },
+  stageScroll: { flexGrow: 1, paddingHorizontal: 15, paddingVertical: 8, justifyContent: 'center' },
+  stage: { alignSelf: 'center', alignItems: 'center', gap: 9, width: '100%' },
+  stageWide: { flexDirection: 'row', justifyContent: 'center', gap: 32 },
+  timer: { alignSelf: 'center', width: '100%', maxWidth: 340, gap: 8 },
+  timerWide: { width: 350, maxWidth: 350 },
+  scene: { alignItems: 'center', justifyContent: 'center' },
+  sceneWide: { paddingBottom: 16 },
+  playingBadge: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  playingLabel: { color: GMColors.primarySage, fontSize: 13, fontWeight: '600' },
+  stop: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  stopLabel: { color: GMColors.accent, fontSize: 13, fontWeight: '700' },
+  pauseBanner: { flexDirection: 'row', flexWrap: 'wrap', alignSelf: 'center', alignItems: 'center', gap: 8,
+    borderRadius: 15, backgroundColor: GMColors.surfaceStrong, marginHorizontal: 12, paddingHorizontal: 12 },
+  pauseMessage: { flexShrink: 1, color: GMColors.text, fontSize: 13 },
+  resumeButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  resumeLabel: { color: GMColors.accent, fontWeight: '700' },
   pressed: { opacity: 0.72 },
 });

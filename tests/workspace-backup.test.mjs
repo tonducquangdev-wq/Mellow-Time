@@ -91,3 +91,10 @@ test('a backup with no saved data does not fall back to previous generation', ()
   assert.equal([...state.keys()].some((key) => key.includes(first)), false);
   assert.equal(storage.getItem(keys.workspace), 'old tasks');
 });
+
+test('backup keeps a known mini scene and rejects unknown choices', () => {
+  const withScene = (miniScene) => ({ ...snapshot, workspace: { ...snapshot.workspace,
+    settings: { ...snapshot.workspace.settings, miniScene } } });
+  assert.equal(JSON.parse(parseBackup(encode(withScene('ocean'))).saved.workspace).settings.miniScene, 'ocean');
+  assert.throws(() => parseBackup(encode(withScene('unknown'))));
+});

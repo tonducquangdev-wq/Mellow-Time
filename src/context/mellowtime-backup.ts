@@ -58,6 +58,8 @@ export function parseBackup(raw: string): Backup {
     }
     const active = workspace.activeTaskId;
     if (active !== null && (typeof active !== 'string' || !unfinished.has(active))) return invalid();
+    const miniScene = workspace.settings.miniScene;
+    if (miniScene !== undefined && miniScene !== 'oasis' && miniScene !== 'ocean') return invalid();
     for (const key of ['focusMinutes', 'shortBreakMinutes', 'longBreakMinutes']) {
       const minutes = workspace.settings[key];
       if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 1 || minutes > 480) return invalid();

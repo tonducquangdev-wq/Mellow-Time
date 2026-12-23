@@ -16,15 +16,16 @@ const marks = Array.from({ length: 40 }, (_, index) => {
   };
 });
 
-export default function LeftPanel({ compact, dialSize, fillHeight = false, dense = false }: { compact: boolean; dialSize: number; fillHeight?: boolean; dense?: boolean }) {
+export default function LeftPanel({ compact, dialSize, fillHeight = false, dense = false, minimal = false }: { compact: boolean; dialSize: number; fillHeight?: boolean; dense?: boolean; minimal?: boolean }) {
   const { mode, progress, isRunning, clock, completedFocusInCycle, cycleLength, toggle, reset, setMode } = usePomodoro();
   const taskTitle = useMellowTimeSelector((state) =>
     state.tasks.find((task) => task.id === state.activeTaskId)?.title,
   );
   const percent = Math.round(progress * 100);
+  const Panel = minimal ? View : GlassPanel;
 
   return (
-    <GlassPanel style={[styles.timerCard, compact && styles.compactCard, fillHeight && styles.grow, dense && styles.denseCard]}>
+    <Panel style={[styles.timerCard, compact && styles.compactCard, fillHeight && styles.grow, dense && styles.denseCard, minimal && styles.minimalCard]}>
       <View style={[styles.modeRow, compact && styles.compactModes]} accessibilityRole="tablist">
         {TIMER_MODES.map(({ id, label }) => (
           <Pressable key={id}
@@ -35,7 +36,7 @@ export default function LeftPanel({ compact, dialSize, fillHeight = false, dense
         ))}
       </View>
 
-      <View style={[styles.timerBody, compact && styles.timerBodyCompact, fillHeight && styles.grow, dense && styles.denseBody]}>
+      <View style={[styles.timerBody, compact && styles.timerBodyCompact, fillHeight && styles.grow, dense && styles.denseBody, minimal && styles.minimalBody]}>
         <View style={fillHeight && styles.dialSlot}>
           <View style={[styles.dial, { width: dialSize, height: dialSize, borderRadius: dialSize / 2 }]}>
             {marks.map((mark, i) => <View key={i} pointerEvents="none"
@@ -78,12 +79,14 @@ export default function LeftPanel({ compact, dialSize, fillHeight = false, dense
           </View>
         </View>
       </View>
-    </GlassPanel>
+    </Panel>
   );
 }
 
 const styles = StyleSheet.create({
   timerCard: { padding: GMSpacing.lg, backgroundColor: 'rgba(13, 34, 28, 0.89)', gap: GMSpacing.lg },
+  minimalCard: { borderWidth: 0, padding: 0, paddingHorizontal: 2, backgroundColor: 'transparent', gap: 11 },
+  minimalBody: { gap: 12 },
   grow: { flexGrow: 1 },
   denseCard: { padding: 16, gap: 16 },
   denseBody: { gap: 16 },

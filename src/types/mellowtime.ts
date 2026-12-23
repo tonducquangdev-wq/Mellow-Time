@@ -34,7 +34,10 @@ export interface AmbientSound {
 export type MixLevel = { id: string; volume: number };
 export type MixPreset = { id: string; name: string; levels: MixLevel[] };
 
+export type MiniSceneId = 'oasis' | 'ocean';
+
 export interface TimerSettings {
+  miniScene?: MiniSceneId;
   focusMinutes: number;
   shortBreakMinutes: number;
   longBreakMinutes: number;

@@ -102,3 +102,15 @@ test('Rio loader references the versioned local SDK and its exact integrity valu
   assert.ok(loader.includes(`'${sri}'`));
   assert.ok(sdk.toString().includes(`VERSION = '${filename.slice(4, -3)}'`));
 });
+
+test('remembers either mini scene without changing other settings or data', () => {
+  for (const miniScene of ['oasis', 'ocean']) {
+    const original = { ...initial, settings: { ...initial.settings, miniScene } };
+    const restored = restoreWorkspace(serializeWorkspace(original), initial);
+    assert.equal(restored.settings.miniScene, miniScene);
+    assert.deepEqual(restored.tasks, initial.tasks);
+    assert.equal(restored.sounds[0].volume, initial.sounds[0].volume);
+    assert.equal(workspaceChanged(initial, original), true);
+  }
+  assert.deepEqual(restoreWorkspace(saved({ settings: { miniScene: 'unknown' } }), initial).settings, initial.settings);
+});

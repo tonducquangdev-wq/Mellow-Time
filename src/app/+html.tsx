@@ -13,6 +13,7 @@ const viewportCss = `
   padding-left: env(safe-area-inset-left, 0px) !important;
   padding-right: env(safe-area-inset-right, 0px) !important;
 }
+[data-mellow-viewport="home"],
 [data-mellow-viewport="desktop"],
 [data-mellow-viewport="focus"] {
   padding-bottom: env(safe-area-inset-bottom, 0px) !important;

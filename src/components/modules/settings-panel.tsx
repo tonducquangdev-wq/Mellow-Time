@@ -5,6 +5,7 @@ import { useMellowTimeAudio } from '@/audio/mellowtime-audio';
 import { GMColors, GMRadii, GMSpacing, GMType } from '@/constants/mellowtime-theme';
 import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { TIMER_MODES, type TimerModeInfo } from '@/types/mellowtime';
+import { MiniSceneArt } from '@/components/mini-scene-art';
 import WorkspaceBackup from './workspace-backup';
 
 export default function SettingsPanel() {
@@ -17,6 +18,21 @@ export default function SettingsPanel() {
   return (
     <View>
       <Text style={styles.title} accessibilityRole="header">Cài đặt</Text>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Tiểu cảnh</Text>
+        <View style={styles.sceneChoices}>
+          {(['oasis', 'ocean'] as const).map(scene => {
+            const selected = (settings.miniScene ?? 'oasis') === scene;
+            const label = scene === 'oasis' ? 'Oasis' : 'Ocean';
+            return <Pressable key={scene} accessibilityRole="button" accessibilityLabel={label}
+              aria-pressed={selected} style={[styles.sceneChoice, selected && styles.sceneSelected]}
+              onPress={() => dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: { miniScene: scene } })}>
+              <MiniSceneArt scene={scene} size={94} />
+              <Text style={styles.sceneLabel}>{label}{selected ? '  ✓' : ''}</Text>
+            </Pressable>;
+          })}
+        </View>
+      </View>
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Thời lượng Pomodoro</Text>
         <Text style={styles.note}>Từ 1 đến 480 phút. Nếu đang giữa phiên, thời lượng mới áp dụng ở phiên sau hoặc khi bấm Đặt lại.</Text>
@@ -59,28 +75,8 @@ export default function SettingsPanel() {
       <WorkspaceBackup />
       {Platform.OS !== 'web' && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Tập trung sâu</Text>
-          <SettingsSwitch label="Giữ màn hình luôn sáng" checked={settings.keepScreenAwake}
+          <SettingsSwitch label="Giữ màn hình sáng khi đồng hồ chạy" checked={settings.keepScreenAwake}
             onPress={() => dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: { keepScreenAwake: !settings.keepScreenAwake } })} />
-          <Pressable accessibilityRole="button" aria-expanded={showGuide}
-            onPress={() => setShowGuide((visible) => !visible)}
-            style={({ pressed }) => [styles.guideButton, pressed && styles.pressed]}>
-            <Text style={styles.toggleLabel}>Hướng dẫn tự ghim ứng dụng</Text>
-            <Text style={styles.buttonLabel}>{showGuide ? 'Thu gọn' : 'Xem'}</Text>
-          </Pressable>
-          {showGuide && (
-            <View style={styles.guide}>
-              <Text style={styles.note}>
-                Android · Bật Ghim ứng dụng trong Cài đặt. Mở màn hình ứng dụng gần đây, chạm biểu tượng MellowTime rồi chọn Ghim.
-              </Text>
-              <Text style={styles.note}>
-                iOS · Bật Truy cập được hướng dẫn trong Cài đặt → Trợ năng. Mở MellowTime, bấm nút sườn hoặc nút Home ba lần rồi chọn Bắt đầu.
-              </Text>
-              <Text style={styles.note}>
-                Nếu cần chắc chắn nghe và trả lời cuộc gọi, chỉ bật giữ sáng. Cách nhận cuộc gọi khi ghim phụ thuộc thiết bị. Trên iOS, hãy kết thúc Truy cập được hướng dẫn trước khi gọi khẩn cấp.
-              </Text>
-            </View>
-          )}
         </View>
       )}
     </View>
@@ -156,6 +152,11 @@ function SettingsSwitch({ label, checked, onPress }: {
 }
 
 const styles = StyleSheet.create({
+  sceneChoices: { flexDirection: 'row', gap: 8 },
+  sceneChoice: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', padding: 8, borderWidth: 1,
+    borderColor: GMColors.borderSoft, backgroundColor: GMColors.surfaceStrong, borderRadius: 15 },
+  sceneSelected: { borderColor: GMColors.accent, backgroundColor: 'rgba(213,199,161,0.13)' },
+  sceneLabel: { color: GMColors.text, fontWeight: '700', fontSize: 13 },
   title: { fontSize: 26, fontWeight: '700', color: GMColors.text, marginBottom: GMSpacing.md },
   section: { marginBottom: GMSpacing.lg },
   sectionTitle: { fontSize: GMType.caption, fontWeight: '700', color: GMColors.textSecondary, letterSpacing: 0.5, marginBottom: GMSpacing.xs },

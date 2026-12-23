@@ -16,3 +16,8 @@
 body:has([data-mellow-focus="active"]) [data-rio-sdk] {
   display: none;
 }
+
+/* The single-screen workspace no longer has a mobile tab bar. */
+body:has([data-mellow-viewport="home"]) [data-rio-sdk] {
+  bottom: 12px;
+}
