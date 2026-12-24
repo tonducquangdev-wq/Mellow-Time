@@ -1,5 +1,4 @@
-/* These styles only apply to the desktop workspace; touch and narrow layouts
-   do not mount its extra UI or set the desktop styling markers. */
+/* Desktop workspace and shared glass finish for the island surfaces. */
 [data-desktop-workspace] {
   --workspace-text: #f4f0e4;
   --workspace-muted: #b9c7bc;
@@ -99,14 +98,49 @@
   margin-inline: auto;
 }
 
-[data-desktop-card="island"] {
-  padding: clamp(16px, 2.8vh, 29px);
+/* Frosted glass: retain the original island geometry and layout. The solid
+   translucent base is also the fallback for browsers without backdrop blur. */
+[data-island-glass] {
+  --glass-light: 193 237 213;
+  --glass-dark: 18 52 41;
+  --glass-edge: 201 243 222;
+  isolation: isolate;
   overflow: hidden;
-  background: linear-gradient(155deg, rgb(29 52 42 / 95%), rgb(15 31 27 / 86%) 74%);
+  background:
+    linear-gradient(142deg, rgb(var(--glass-light) / 17%) 0%, rgb(var(--glass-light) / 5%) 36%, transparent 60%, rgb(var(--glass-dark) / 24%) 100%),
+    rgb(var(--glass-dark) / 34%);
+  border: 1px solid rgb(var(--glass-edge) / 24%);
+  border-top-color: rgb(var(--glass-edge) / 43%);
+  border-left-color: rgb(var(--glass-edge) / 31%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%), inset 0 -1px 0 rgb(7 26 24 / 23%),
+    0 14px 34px rgb(5 24 18 / 23%);
 }
 
-[data-desktop-card="island"][data-scene-theme="ocean"] {
-  background: linear-gradient(155deg, rgb(27 49 52 / 96%), rgb(11 29 34 / 89%) 79%);
+[data-island-glass="ocean"] {
+  --glass-light: 180 225 239;
+  --glass-dark: 16 44 54;
+  --glass-edge: 200 236 244;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-island-glass] {
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    backdrop-filter: blur(14px) saturate(120%);
+  }
+  [data-island-glass][data-island-glass-compact] {
+    -webkit-backdrop-filter: blur(8px) saturate(115%);
+    backdrop-filter: blur(8px) saturate(115%);
+  }
+}
+
+[data-desktop-card="island"] {
+  padding: clamp(16px, 2.8vh, 29px);
+}
+
+[data-island-glass][data-island-glass-compact] {
+  border-radius: 20px;
+  padding-inline: 24px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 13%), 0 8px 24px rgb(5 24 18 / 18%);
 }
 
 [data-desktop-card="island"]::before {
@@ -115,14 +149,14 @@
   z-index: -1;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 52%, rgb(159 195 152 / 18%), transparent 68%),
-    radial-gradient(circle, rgb(207 231 202 / 16%) 0.8px, transparent 1px) center / 22px 22px;
+  background: radial-gradient(ellipse at 50% 52%, rgb(159 195 152 / 13%), transparent 68%),
+    radial-gradient(circle, rgb(207 231 202 / 12%) 0.8px, transparent 1px) center / 22px 22px;
   mask-image: radial-gradient(ellipse at 50% 52%, #000 8%, transparent 78%);
 }
 
 [data-desktop-card="island"][data-scene-theme="ocean"]::before {
-  background: radial-gradient(ellipse at 50% 52%, rgb(130 187 187 / 19%), transparent 68%),
-    radial-gradient(circle, rgb(207 236 234 / 16%) 0.8px, transparent 1px) center / 22px 22px;
+  background: radial-gradient(ellipse at 50% 52%, rgb(130 187 187 / 14%), transparent 68%),
+    radial-gradient(circle, rgb(207 236 234 / 12%) 0.8px, transparent 1px) center / 22px 22px;
 }
 
 [data-desktop-scene-title] {

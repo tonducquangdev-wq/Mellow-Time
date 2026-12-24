@@ -157,7 +157,7 @@ function Layout() {
                   <PlayingBadge />
                 </View>
               </View>
-              <View {...{ dataSet: { desktopCard: 'island', sceneTheme: scene } }}>
+              <View {...{ dataSet: { desktopCard: 'island', sceneTheme: scene, islandGlass: scene } }}>
                 <View style={styles.sceneHeading}>
                   <Text accessibilityRole="header" aria-level={2} {...{ dataSet: { desktopSceneTitle: '' } }}>
                     {scene === 'oasis' ? 'Oasis' : 'Ocean'}
@@ -178,7 +178,8 @@ function Layout() {
               <LeftPanel compact={false} minimal dialSize={clockSize} />
               <PlayingBadge />
             </View>
-            <View style={[styles.scene, isWide && styles.sceneWide]}>
+            <View style={[styles.scene, isWide && styles.sceneWide]}
+              {...(Platform.OS === 'web' ? { dataSet: { islandGlass: scene, islandGlassCompact: '' } } : {})}>
               <MiniScene scene={scene} size={sceneSize} paused={open} animated={animateScene} />
             </View>
           </View>
