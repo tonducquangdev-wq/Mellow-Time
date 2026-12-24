@@ -1,24 +1,15 @@
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
-import { memo, type ComponentRef, type Ref } from 'react';
+import { type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GMColors } from '@/constants/mellowtime-theme';
 import { useMellowTimeSelector } from '@/context/mellowtime-context';
 import { usePomodoro } from '@/hooks/use-pomodoro';
 import { TIMER_MODES } from '@/types/mellowtime';
+import TimerDial from './timer-dial';
 
 const landscapeImage = require('@/assets/images/background.png');
-const dialMarks = Array.from({ length: 48 }, (_, index) => {
-  const angle = index * 360 / 48;
-  const radians = angle * Math.PI / 180;
-  return {
-    left: `${50 + Math.sin(radians) * 46}%` as const,
-    top: `${50 - Math.cos(radians) * 46}%` as const,
-    transform: [{ rotate: `${angle}deg` }],
-  };
-});
-
 export default function MobileTimer({ width, landscape, onOpenTasks, actionRef, onAction }: {
   width: number;
   landscape: boolean;
@@ -56,20 +47,7 @@ export default function MobileTimer({ width, landscape, onOpenTasks, actionRef, 
       <View style={[styles.hero, split && styles.heroSplit]}>
         <Image source={landscapeImage} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
         <View pointerEvents="none" style={styles.heroTint} />
-        <View style={[styles.dial, { width: dialSize, height: dialSize, borderRadius: dialSize / 2 }]}>
-          <DialMarks filled={Math.round(progress * dialMarks.length)} />
-          <View style={styles.dialCenter}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              accessibilityLabel={`Thời gian còn lại ${clock}`}
-              style={[styles.clock, { fontSize: Math.round(dialSize * 0.25) }]}
-            >
-              {clock}
-            </Text>
-            <Text style={styles.clockLabel}>{isRunning ? 'Đang đếm ngược' : progress > 0 ? 'Đã tạm dừng' : 'Sẵn sàng'}</Text>
-          </View>
-        </View>
+        <TimerDial size={dialSize} clock={clock} progress={progress} isRest={mode !== 'focus'} isRunning={isRunning} />
         <View style={[styles.controls, split && styles.controlsSplit]}>
           <Pressable
             style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
@@ -152,22 +130,6 @@ export default function MobileTimer({ width, landscape, onOpenTasks, actionRef, 
   );
 }
 
-const DialMarks = memo(function DialMarks({ filled }: { filled: number }) {
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {dialMarks.map((position, index) => (
-        <View key={index} style={[
-          styles.mark,
-          position,
-          index % 4 === 0 && styles.markMajor,
-          index < filled && styles.markFilled,
-          index === filled % dialMarks.length && styles.markCurrent,
-        ]} />
-      ))}
-    </View>
-  );
-});
-
 const styles = StyleSheet.create({
   stack: { gap: 14 },
   modeRow: {
@@ -184,20 +146,6 @@ const styles = StyleSheet.create({
   },
   heroSplit: { flexDirection: 'row', gap: 28, padding: 12 },
   heroTint: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(13, 33, 24, 0.63)' },
-  dial: {
-    alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(9, 28, 21, 0.74)',
-    borderWidth: 1, borderColor: 'rgba(219, 228, 196, 0.38)',
-  },
-  dialCenter: { width: '81%', alignItems: 'center', gap: 2 },
-  mark: {
-    position: 'absolute', width: 1, height: 4, marginLeft: -0.5, marginTop: -2,
-    backgroundColor: 'rgba(220, 228, 199, 0.38)', borderRadius: 1,
-  },
-  markMajor: { height: 7, marginTop: -3.5, backgroundColor: 'rgba(220, 228, 199, 0.68)' },
-  markFilled: { backgroundColor: GMColors.accent },
-  markCurrent: { width: 3, marginLeft: -1.5, height: 10, marginTop: -5, backgroundColor: '#F1DE9C' },
-  clock: { width: '100%', textAlign: 'center', color: '#FFF9E8', letterSpacing: -2, fontWeight: '400', fontVariant: ['tabular-nums'] },
-  clockLabel: { color: '#D1DECB', fontSize: 12, letterSpacing: 0.6, textAlign: 'center' },
   controls: { width: '100%', flexDirection: 'row', gap: 10 },
   controlsSplit: { width: 'auto', flex: 1, maxWidth: 300 },
   primary: {

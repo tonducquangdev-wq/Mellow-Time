@@ -2,19 +2,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GlassPanel } from '@/components/glass-panel';
+import TimerDial from './timer-dial';
 import { GMColors, GMSpacing, GMType } from '@/constants/mellowtime-theme';
 import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { usePomodoro } from '@/hooks/use-pomodoro';
-
-const marks = Array.from({ length: 40 }, (_, index) => {
-  const angle = index * 9;
-  const radians = angle * Math.PI / 180;
-  return {
-    left: `${50 + Math.sin(radians) * 46}%` as const,
-    top: `${50 - Math.cos(radians) * 46}%` as const,
-    transform: [{ rotate: `${angle}deg` as const }],
-  };
-});
 
 export default function LeftPanel({ compact, dialSize, fillHeight = false, dense = false, minimal = false }: { compact: boolean; dialSize: number; fillHeight?: boolean; dense?: boolean; minimal?: boolean }) {
   const { mode, progress, isRunning, clock, completedFocusInCycle, cycleLength, toggle, reset, setMode, startRest } = usePomodoro();
@@ -106,13 +97,7 @@ export default function LeftPanel({ compact, dialSize, fillHeight = false, dense
 
       <View style={[styles.timerBody, compact && styles.timerBodyCompact, fillHeight && styles.grow, dense && styles.denseBody, minimal && styles.minimalBody]}>
         <View style={fillHeight && styles.dialSlot}>
-          <View style={[styles.dial, { width: dialSize, height: dialSize, borderRadius: dialSize / 2 }]}>
-            {marks.map((mark, i) => <View key={i} pointerEvents="none"
-              style={[styles.mark, mark, i < Math.round(progress * marks.length) && styles.markOn]} />)}
-            <Text numberOfLines={1} accessibilityLabel={`Thời gian còn lại ${clock}`}
-              style={[styles.clock, { fontSize: Math.floor(dialSize * (clock.length > 5 ? 0.22 : 0.265)) }]}>{clock}</Text>
-            <Text style={styles.clockStatus}>{isRest ? (isRunning ? 'Đang nghỉ' : progress > 0 ? 'Nghỉ · Tạm dừng' : 'Sẵn sàng nghỉ') : isRunning ? 'Đang đếm ngược' : progress > 0 ? 'Đã tạm dừng' : 'Sẵn sàng'}</Text>
-          </View>
+          <TimerDial size={dialSize} clock={clock} progress={progress} isRest={isRest} isRunning={isRunning} />
         </View>
 
         <View style={[styles.details, compact && styles.detailsCompact]}>
@@ -183,11 +168,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   timerBody: { alignItems: 'center', gap: GMSpacing.lg },
   timerBodyCompact: { flexDirection: 'row', gap: GMSpacing.md },
-  dial: { position: 'relative', justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(61,94,76,0.26)', borderColor: 'rgba(175,204,177,0.29)', borderWidth: 1 },
-  mark: { position: 'absolute', width: 2, height: 4, marginLeft: -1, marginTop: -2, borderRadius: 1, backgroundColor: 'rgba(208,226,208,0.27)' },
-  markOn: { backgroundColor: GMColors.accent },
-  clock: { color: GMColors.text, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: -1.8, maxWidth: '90%' },
-  clockStatus: { color: GMColors.textSecondary, fontSize: 12, marginTop: 4 },
   details: { width: '100%', minWidth: 0, gap: 10 },
   detailsCompact: { flex: 1, width: undefined },
   controlsRow: { flexDirection: 'row', gap: 8 },
