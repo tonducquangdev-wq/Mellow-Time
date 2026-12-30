@@ -56,8 +56,7 @@ export interface MellowTimeState {
   remainingMs: number;
   phaseDurationMs: number;
   endsAt: number | null;
-  pausedByLeave: boolean;
-  /** In-memory focus checkpoint while an early, manually started rest is running. */
+  /** Local focus checkpoint while an early, manually started rest is running. */
   suspendedFocus: { remainingMs: number; phaseDurationMs: number; wasRunning: boolean } | null;
   completedPhases: number;
   /** Number of finished focus sessions modulo the cycle length. */
@@ -86,7 +85,7 @@ export interface MellowTimeState {
 export type MellowTimeAction =
   | { type: 'TICK'; now: number }
   | { type: 'TOGGLE_RUNNING'; now: number }
-  | { type: 'PAUSE'; now: number; byLeave?: boolean }
+  | { type: 'PAUSE'; now: number }
   | { type: 'SET_MODE'; mode: TimerMode; now: number }
   | { type: 'START_REST'; minutes: number; now: number }
   | { type: 'RESET'; now: number }

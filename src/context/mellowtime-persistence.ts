@@ -1,5 +1,6 @@
+import { serializeFocusSession } from './mellowtime-timer-session.ts';
 import { parseMixPresets } from './mellowtime-mix-presets.ts';
-import type { FocusHistory, MellowTimeState, Task, TimerSettings } from '@/types/mellowtime';
+import type { MellowTimeState, Task, TimerSettings } from '@/types/mellowtime';
 
 export const WORKSPACE_STORAGE_KEY = 'mellowtime.workspace';
 export const FOCUS_STORAGE_KEY = 'mellowtime.focus-history';
@@ -69,7 +70,7 @@ export function restoreWorkspace(raw: string, initial: MellowTimeState): MellowT
 
   const mixPresets = parseMixPresets(data.mixPresets, new Set(sounds.map(({ id }) => id)));
 
-  // A fresh app starts with the full configured focus phase, not an old countdown.
+  // Default for older snapshots; the timer/history record is restored separately.
   const phaseDurationMs = settings.focusMinutes * 60_000;
   return { ...initial, tasks, activeTaskId, settings, sounds, mixPresets, phaseDurationMs, remainingMs: phaseDurationMs };
 }
@@ -91,9 +92,9 @@ export function createWorkspaceWriter(storage: StorageWriter, onResult: (ok: boo
   return (workspace: Workspace) => write(serializeWorkspace(workspace));
 }
 
-export function createFocusHistoryWriter(storage: StorageWriter, onResult: (ok: boolean) => void) {
+export function createFocusSessionWriter(storage: StorageWriter, onResult: (ok: boolean) => void) {
   const write = createWriter(storage, FOCUS_STORAGE_KEY, onResult);
-  return (focusByDay: FocusHistory) => write(JSON.stringify({ version: 1, focusByDay }));
+  return (state: MellowTimeState) => write(serializeFocusSession(state));
 }
 
 /** Start the first write immediately; coalesce overlapping updates behind it. */

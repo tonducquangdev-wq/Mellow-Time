@@ -10,6 +10,7 @@ import { MellowTimeAudioProvider, useMellowTimeAudio } from '@/audio/mellowtime-
 import MiniScene from '@/components/mini-scene';
 import RightPanel from '@/components/right-panel';
 import LeftPanel from '@/components/timer/left-panel';
+import MiniTimerControl from '@/components/timer/mini-timer-control';
 import ToolsDrawer from '@/components/tools-drawer';
 import { GMColors, GMRadii } from '@/constants/mellowtime-theme';
 import { MellowTimeProvider, useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
@@ -33,22 +34,6 @@ export default function MellowTimeApp() {
 function KeepAwake() {
   useKeepAwake('mellowtime-pomodoro', { suppressDeactivateWarnings: true });
   return null;
-}
-
-function PausedBanner() {
-  const pausedByLeave = useMellowTimeSelector((state) => state.pausedByLeave);
-  const dispatch = useMellowTimeDispatch();
-  if (!pausedByLeave) return null;
-
-  return (
-    <View style={styles.pauseBanner}>
-      <Text accessibilityLiveRegion="polite" style={styles.pauseMessage}>Đã tạm dừng khi bạn rời ứng dụng.</Text>
-      <Pressable accessibilityRole="button" onPress={() => dispatch({ type: 'TOGGLE_RUNNING', now: Date.now() })}
-        style={({ pressed }) => [styles.resumeButton, pressed && styles.pressed]}>
-        <Text style={styles.resumeLabel}>Tiếp tục phiên</Text>
-      </Pressable>
-    </View>
-  );
 }
 
 function PlayingBadge() {
@@ -137,13 +122,15 @@ function Layout() {
           <Image source={require('@/assets/images/mellow-brand.png')} style={styles.logo} contentFit="contain" accessible={false} />
           <Text accessibilityRole="header" style={styles.wordmark}>Mellow Time</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Mở công cụ và cài đặt"
-          aria-haspopup="dialog" aria-expanded={open} onPress={showSettings}
-          style={({ pressed }) => [styles.gear, pressed && styles.pressed]}>
-          <SymbolView name={{ ios: 'gearshape', android: 'settings', web: 'settings' }} size={22} tintColor={GMColors.accent} />
-        </Pressable>
+        <View style={styles.headerActions}>
+          <MiniTimerControl />
+          <Pressable accessibilityRole="button" accessibilityLabel="Mở công cụ và cài đặt"
+            aria-haspopup="dialog" aria-expanded={open} onPress={showSettings}
+            style={({ pressed }) => [styles.gear, pressed && styles.pressed]}>
+            <SymbolView name={{ ios: 'gearshape', android: 'settings', web: 'settings' }} size={22} tintColor={GMColors.accent} />
+          </Pressable>
+        </View>
       </View>
-      <PausedBanner />
       <ScrollView style={styles.fill} contentContainerStyle={[styles.stageScroll, desktop && styles.desktopScroll, desktop && short && styles.shortDesktopScroll]}
         contentInsetAdjustmentBehavior="never">
         {desktop ? (
@@ -216,10 +203,6 @@ const styles = StyleSheet.create({
   playingLabel: { color: GMColors.primarySage, fontSize: 13, fontWeight: '600' },
   stop: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   stopLabel: { color: GMColors.accent, fontSize: 13, fontWeight: '700' },
-  pauseBanner: { flexDirection: 'row', flexWrap: 'wrap', alignSelf: 'center', alignItems: 'center', gap: 8,
-    borderRadius: 15, backgroundColor: GMColors.surfaceStrong, marginHorizontal: 12, paddingHorizontal: 12 },
-  pauseMessage: { flexShrink: 1, color: GMColors.text, fontSize: 13 },
-  resumeButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  resumeLabel: { color: GMColors.accent, fontWeight: '700' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pressed: { opacity: 0.72 },
 });

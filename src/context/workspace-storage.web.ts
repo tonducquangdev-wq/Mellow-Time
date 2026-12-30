@@ -33,6 +33,20 @@ export function importWorkspace(backup: Backup) {
   replaceWebWorkspace(window.localStorage, backup, crypto.randomUUID());
 }
 
+// Only the currently loaded storage generation may drive this tab's clock.
+export function readCurrentFocusSession(): string | null {
+  const data = workspace();
+  return data.current() ? data.read('history') : null;
+}
+export function subscribeFocusSession(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    const data = workspace();
+    if (event.storageArea === window.localStorage && data.current() && data.matches('history', event.key)) onChange();
+  };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
+}
+
 export default {
   async getItem(key: string) {
     return workspace().read(slot(key));

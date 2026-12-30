@@ -3,7 +3,8 @@ import test from 'node:test';
 import {
   addFocusCycles, addFocusInterval, restoreFocusHistory, summarizeFocus,
 } from '../src/context/mellowtime-analytics.ts';
-import { createFocusHistoryWriter, FOCUS_STORAGE_KEY } from '../src/context/mellowtime-persistence.ts';
+import { INITIAL_STATE } from '../src/context/mellowtime-reducer.ts';
+import { createFocusSessionWriter, FOCUS_STORAGE_KEY } from '../src/context/mellowtime-persistence.ts';
 
 const m = 60_000;
 const local = (d, h = 0, min = 0) => new Date(2026, 11, d, h, min).getTime();
@@ -63,13 +64,13 @@ test('saved history can be restored; invalid days/values are filtered and unknow
   };
   let saved;
   const completed = new Promise((resolve) => {
-    const write = createFocusHistoryWriter({
+    const write = createFocusSessionWriter({
       async setItem(key, value) {
         assert.equal(key, FOCUS_STORAGE_KEY);
         saved = value;
       },
     }, resolve);
-    write(history);
+    write({ ...INITIAL_STATE, focusByDay: history });
   });
   assert.equal(await completed, true);
   assert.deepEqual(restoreFocusHistory(saved, local(21, 12)), { '2026-12-21': 94_000 });

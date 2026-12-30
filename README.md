@@ -66,11 +66,15 @@ npx expo export --platform web
 
 ## Lưu công việc và cài đặt
 
-Công việc, việc đang chọn và cài đặt Pomodoro được lưu tự động trên thiết bị. Web lưu theo trình duyệt và địa chỉ website; app iOS/Android lưu cục bộ. Không có đồng bộ giữa thiết bị. Khi mở lại, đồng hồ bắt đầu ở thời lượng tập trung đã lưu, không tiếp tục phiên cũ. Dữ liệu không gửi cho Rio. Xóa dữ liệu website hoặc gỡ ứng dụng có thể xóa bản lưu.
+Công việc, việc đang chọn và cài đặt Pomodoro được lưu tự động trên thiết bị. Web lưu theo trình duyệt và địa chỉ website; app iOS/Android lưu cục bộ. Không có đồng bộ giữa thiết bị. Đồng hồ đang chạy tiếp tục theo thời điểm kết thúc đã lưu, kể cả khi đổi tab, chuyển ứng dụng hoặc đóng rồi mở lại. Khi quay lại, thời gian và thống kê được tính bù; đồng hồ đã tạm dừng thủ công vẫn giữ nguyên. Cài đặt tự chuyển phiên vẫn được áp dụng. Tệp sao lưu chỉ mang lịch sử và cài đặt, không mang đồng hồ đang chạy sang máy khác. Dữ liệu không gửi cho Rio. Xóa dữ liệu website hoặc gỡ ứng dụng có thể xóa bản lưu.
+
+## Đồng hồ mini
+
+Nút thu nhỏ cạnh Cài đặt mở một cửa sổ chỉ có đồng hồ. Trình duyệt máy tính có Document Picture-in-Picture (Chrome/Edge tương thích) và HTTPS/localhost sẽ ghim cửa sổ nổi trên các tab khác. Safari/iOS hoặc trình duyệt không hỗ trợ chỉ mở đồng hồ mini bên trong trang; bản native dùng chế độ mini bên trong app. Đóng cửa sổ mini không dừng phiên; dùng nút phát/tạm dừng nếu muốn. Khi đóng tab gốc, cửa sổ nổi cũng đóng, nhưng phiên vẫn được tính tiếp và khôi phục lúc mở lại.
 
 ## Âm thanh Pomodoro
 
-Bật **Âm thanh hoàn thành** trong Cài đặt để nghe chuông khi kết thúc phiên tập trung hoặc phiên nghỉ. Dùng **Nghe thử** để kiểm tra âm lượng. Chuông không phải thông báo hệ điều hành và không kêu khi ứng dụng ở nền; đồng hồ vẫn tạm dừng khi rời ứng dụng như trước.
+Bật **Âm thanh hoàn thành** trong Cài đặt để nghe chuông khi kết thúc phiên tập trung hoặc phiên nghỉ. Dùng **Nghe thử** để kiểm tra âm lượng. Chuông không phải thông báo hệ điều hành và không kêu khi ứng dụng ở nền; đồng hồ vẫn tiếp tục tính thời gian. Khi ứng dụng bị hệ điều hành đình chỉ hoặc đóng hẳn, chuông không được đảm bảo phát đúng lúc; khi mở lại đồng hồ sẽ cập nhật theo thời gian thực.
 
 Mục **Âm thanh** chia thành **Nhạc thư giãn** (piano, guitar, lo-fi và handpan) và **Âm nền** (11 lớp, gồm hai bản mưa, mưa giông và sấm lớn). Hai nhóm có thể phát cùng nhau. Bật nhiều lớp cùng lúc, chỉnh âm lượng riêng từng lớp, hoặc chọn **Tắt tất cả**. Bấm **Lưu bộ phối** để giữ các âm đang phát và âm lượng của chúng. Để phát lại, mở **Bộ phối** rồi chọn tên đã lưu. Bộ phối và mức âm lưu trên thiết bị, có trong tệp sao lưu JSON. App không tự phát khi mở lại và âm nền vẫn dừng khi rời ứng dụng. App đóng gói các tệp trong `assets/audio`, gồm các bản tối ưu từ `src/sound` cùng piano, lo-fi, tiếng ồn nâu và chuông Pomodoro do dự án tổng hợp. App không cần quyền micro để phát âm nền hay chuông.
 

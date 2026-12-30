@@ -32,7 +32,6 @@ export const INITIAL_STATE: MellowTimeState = {
   remainingMs: DEFAULT_TIMER_SETTINGS.focusMinutes * 60_000,
   phaseDurationMs: DEFAULT_TIMER_SETTINGS.focusMinutes * 60_000,
   endsAt: null,
-  pausedByLeave: false,
   suspendedFocus: null,
   completedPhases: 0,
   completedFocusInCycle: 0,
@@ -57,7 +56,7 @@ function resumeFocus(state: MellowTimeState): MellowTimeState {
   const checkpoint = state.suspendedFocus;
   if (!checkpoint) return resetPhase(state, 'focus');
   return {
-    ...state, mode: 'focus', endsAt: null, pausedByLeave: false, suspendedFocus: null,
+    ...state, mode: 'focus', endsAt: null, suspendedFocus: null,
     phaseDurationMs: checkpoint.phaseDurationMs, remainingMs: checkpoint.remainingMs,
   };
 }
@@ -133,12 +132,11 @@ export function mellowtimeReducer(
       return {
         ...reconcileTimer(state, action.now),
         endsAt: null,
-        pausedByLeave: action.byLeave === true,
       };
     }
     case 'TOGGLE_RUNNING': {
       if (state.endsAt !== null) return mellowtimeReducer(state, { type: 'PAUSE', now: action.now });
-      return { ...state, endsAt: action.now + state.remainingMs, pausedByLeave: false };
+      return { ...state, endsAt: action.now + state.remainingMs };
     }
     case 'START_REST': {
       if (!Number.isInteger(action.minutes) || action.minutes < 1 || action.minutes > 480) return state;
@@ -153,7 +151,6 @@ export function mellowtimeReducer(
       const ready = resetPhase({
         ...current,
         suspendedFocus,
-        pausedByLeave: false,
         settings: { ...current.settings, shortBreakMinutes: action.minutes, longBreakMinutes: action.minutes },
       }, 'shortBreak');
       return { ...ready, endsAt: action.now + ready.phaseDurationMs };
@@ -166,11 +163,11 @@ export function mellowtimeReducer(
         const focus = resumeFocus(current);
         return shouldResume ? { ...focus, endsAt: action.now + focus.remainingMs } : focus;
       }
-      return resetPhase({ ...current, pausedByLeave: false }, action.mode);
+      return resetPhase(current, action.mode);
     }
     case 'RESET': {
       const current = reconcileTimer(state, action.now);
-      return { ...resetPhase(current, current.mode), pausedByLeave: false };
+      return resetPhase(current, current.mode);
     }
     case 'SET_MODULE':
       return { ...state, activeModule: action.module };

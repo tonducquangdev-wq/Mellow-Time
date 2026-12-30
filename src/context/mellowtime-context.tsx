@@ -6,15 +6,15 @@ import {
   useSyncExternalStore,
   type PropsWithChildren,
 } from 'react';
-import AsyncStorage from './workspace-storage';
+import AsyncStorage, { readCurrentFocusSession, subscribeFocusSession } from './workspace-storage';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { GMColors } from '@/constants/mellowtime-theme';
 import type { MellowTimeAction, MellowTimeState } from '@/types/mellowtime';
-import { restoreFocusHistory } from './mellowtime-analytics';
+import { focusSessionChanged, readFocusSession, restoreFocusSession, serializeFocusSession } from './mellowtime-timer-session';
 import {
-  createFocusHistoryWriter, createWorkspaceWriter, FOCUS_STORAGE_KEY, restoreWorkspace,
+  createFocusSessionWriter, createWorkspaceWriter, FOCUS_STORAGE_KEY, restoreWorkspace,
   workspaceChanged, WORKSPACE_STORAGE_KEY,
 } from './mellowtime-persistence';
 import { INITIAL_STATE, mellowtimeReducer } from './mellowtime-reducer';
@@ -22,18 +22,51 @@ import { INITIAL_STATE, mellowtimeReducer } from './mellowtime-reducer';
 function createStore() {
   let state = INITIAL_STATE;
   let write: ReturnType<typeof createWorkspaceWriter> | undefined;
-  let writeFocus: ReturnType<typeof createFocusHistoryWriter> | undefined;
+  let writeFocus: ReturnType<typeof createFocusSessionWriter> | undefined;
   const listeners = new Set<() => void>();
+  let lastObservedFocusRaw: string | null | undefined;
+  // A second tab or a restored browser page may have a newer checkpoint.
+  // Re-read the current generation before changing the timer; never apply a
+  // stale storage event payload and never write merely because we received one.
+  function syncTimer() {
+    if (Platform.OS !== 'web' || !writeFocus) return;
+    try {
+      const raw = readCurrentFocusSession();
+      if (raw === lastObservedFocusRaw) return;
+      lastObservedFocusRaw = raw;
+      if (raw === null || raw === serializeFocusSession(state)) return;
+      const { timer, focusByDay } = readFocusSession(raw);
+      if (!timer) return; // Legacy history without a timer isn't a timer command.
+      state = { ...state, ...timer, focusByDay };
+      listeners.forEach((listener) => listener());
+    } catch {
+      // A transient read/import error can't reset a live in-memory timer.
+    }
+  }
+  function persistFocusSession() {
+    if (!writeFocus) return;
+    writeFocus(state);
+    if (Platform.OS === 'web') {
+      try {
+        // Remember even the previous raw value if a write was queued or failed.
+        // An unchanged older disk snapshot must not roll back an in-memory edit.
+        lastObservedFocusRaw = readCurrentFocusSession();
+      } catch { /* The writer reports storage failure independently. */ }
+    }
+  }
   return {
+    syncTimer,
     getState: () => state,
     restore(
       snapshot: MellowTimeState,
       writer?: ReturnType<typeof createWorkspaceWriter>,
-      focusWriter?: ReturnType<typeof createFocusHistoryWriter>,
+      focusWriter?: ReturnType<typeof createFocusSessionWriter>,
+      persistRestoredTimer = false,
     ) {
       state = snapshot;
       write = writer;
       writeFocus = focusWriter;
+      if (persistRestoredTimer) persistFocusSession();
       listeners.forEach((listener) => listener());
     },
     subscribe(listener: () => void) {
@@ -41,13 +74,14 @@ function createStore() {
       return () => { listeners.delete(listener); };
     },
     dispatch(action: MellowTimeAction) {
+      if ('now' in action) syncTimer();
       const next = mellowtimeReducer(state, action);
       if (next !== state) {
         const persist = workspaceChanged(state, next);
-        const persistFocus = next.focusByDay !== state.focusByDay;
+        const persistFocus = focusSessionChanged(state, next);
         state = next;
         if (persist) write?.(next);
-        if (persistFocus) writeFocus?.(next.focusByDay);
+        if (persistFocus) persistFocusSession();
         listeners.forEach((listener) => listener());
       }
     },
@@ -69,22 +103,24 @@ export function MellowTimeProvider({ children }: PropsWithChildren) {
       const [workspace, history] = await Promise.allSettled([
         Promise.resolve().then(() => AsyncStorage.getItem(WORKSPACE_STORAGE_KEY)).then((raw) =>
           raw === null ? INITIAL_STATE : restoreWorkspace(raw, INITIAL_STATE)),
-        Promise.resolve().then(() => AsyncStorage.getItem(FOCUS_STORAGE_KEY)).then((raw) =>
-          raw === null ? INITIAL_STATE.focusByDay : restoreFocusHistory(raw)),
+        Promise.resolve().then(() => AsyncStorage.getItem(FOCUS_STORAGE_KEY)).then((raw) => {
+          if (raw !== null) readFocusSession(raw); // validate legacy/versioned history before enabling writes
+          return raw;
+        }),
       ]);
       if (!active) return;
 
       // Each failed read only disables writes to that key. Preserve the unread snapshot.
       setStorageOk(workspace.status === 'fulfilled');
       setHistoryStorageOk(history.status === 'fulfilled');
-      store.restore({
-        ...(workspace.status === 'fulfilled' ? workspace.value : INITIAL_STATE),
-        focusByDay: history.status === 'fulfilled' ? history.value : INITIAL_STATE.focusByDay,
-      }, workspace.status === 'fulfilled' ? createWorkspaceWriter(AsyncStorage, (ok) => {
+      const base = workspace.status === 'fulfilled' ? workspace.value : INITIAL_STATE;
+      const historyRaw = history.status === 'fulfilled' ? history.value : null;
+      const restored = historyRaw === null ? base : restoreFocusSession(historyRaw, base);
+      store.restore(restored, workspace.status === 'fulfilled' ? createWorkspaceWriter(AsyncStorage, (ok) => {
         if (active) setStorageOk(ok);
-      }) : undefined, history.status === 'fulfilled' ? createFocusHistoryWriter(AsyncStorage, (ok) => {
+      }) : undefined, history.status === 'fulfilled' ? createFocusSessionWriter(AsyncStorage, (ok) => {
         if (active) setHistoryStorageOk(ok);
-      }) : undefined);
+      }) : undefined, historyRaw !== null);
       setReady(true);
     })();
     return () => { active = false; };
@@ -116,57 +152,70 @@ export function MellowTimeProvider({ children }: PropsWithChildren) {
   }, [running, keepScreenAwake]);
 
   useEffect(() => {
-    if (!running) return;
+    if (!ready || Platform.OS !== 'web') return;
+    return subscribeFocusSession(store.syncTimer);
+  }, [ready, store]);
+
+  useEffect(() => {
+    if (!running || !ready) return;
 
     let interval: ReturnType<typeof setInterval> | undefined;
-    const stop = () => {
+    const stopRendering = () => {
       clearInterval(interval);
       interval = undefined;
     };
-    const tick = () => {
+    const tick = (force = false) => {
       const { endsAt, remainingMs } = store.getState();
       if (endsAt === null) return;
       const now = Date.now();
-      if (now >= endsAt || Math.ceil((endsAt - now) / 1_000) < Math.ceil(remainingMs / 1_000)) {
+      if (force || now >= endsAt || Math.ceil((endsAt - now) / 1_000) < Math.ceil(remainingMs / 1_000)) {
         store.dispatch({ type: 'TICK', now });
       }
     };
-    const resume = () => {
-      stop();
-      tick();
+    const resumeRendering = () => {
+      stopRendering();
+      store.syncTimer();
+      tick(true);
       if (store.getState().endsAt !== null) interval = setInterval(tick, 250);
     };
-    const pauseOnLeave = () => {
-      stop();
-      store.dispatch({ type: 'PAUSE', now: Date.now(), byLeave: true });
+    const leaveForeground = () => {
+      // Stop expensive UI ticks only. The absolute endsAt remains active and the
+      // latest accounted checkpoint and elapsed history are saved together.
+      stopRendering();
+      tick(true);
     };
 
     if (Platform.OS === 'web') {
       const onVisibilityChange = () => {
-        if (document.visibilityState === 'hidden') pauseOnLeave();
-        else resume();
+        if (document.visibilityState === 'hidden') leaveForeground();
+        else resumeRendering();
+      };
+      const onPageShow = () => {
+        if (document.visibilityState !== 'hidden') resumeRendering();
       };
       document.addEventListener('visibilitychange', onVisibilityChange);
-      onVisibilityChange();
+      window.addEventListener('pagehide', leaveForeground);
+      window.addEventListener('pageshow', onPageShow);
+      if (document.visibilityState !== 'hidden') resumeRendering();
       return () => {
         document.removeEventListener('visibilitychange', onVisibilityChange);
-        stop();
+        window.removeEventListener('pagehide', leaveForeground);
+        window.removeEventListener('pageshow', onPageShow);
+        stopRendering();
       };
     }
 
     const subscription = AppState.addEventListener('change', (status) => {
-      if (status === 'active') resume();
-      else if (status === 'background') pauseOnLeave();
-      else stop();
+      if (status === 'active') resumeRendering();
+      else leaveForeground();
     });
-    if (AppState.currentState === 'background') pauseOnLeave();
-    else if (AppState.currentState === null || AppState.currentState === 'active') resume();
+    if (AppState.currentState === null || AppState.currentState === 'active') resumeRendering();
 
     return () => {
       subscription.remove();
-      stop();
+      stopRendering();
     };
-  }, [running, store]);
+  }, [ready, running, store]);
 
   if (!ready) {
     return (

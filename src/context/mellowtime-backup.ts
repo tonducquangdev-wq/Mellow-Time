@@ -96,7 +96,7 @@ export function parseBackup(raw: string): Backup {
     focusDays,
     saved: {
       workspace: workspace === null ? null : JSON.stringify(workspace),
-      history: history === null ? null : JSON.stringify(history),
+      history: history === null ? null : JSON.stringify({ version: 1, focusByDay: history.focusByDay }),
     },
   };
 }
@@ -106,8 +106,12 @@ export function exportBackup(saved: Saved) {
     const workspace: unknown = saved.workspace === null ? null : JSON.parse(saved.workspace);
     const history: unknown = saved.history === null ? null : JSON.parse(saved.history);
     const raw = JSON.stringify({ format, version: 1, workspace, history }, null, 2);
-    parseBackup(raw);
-    return raw;
+    const sanitized = parseBackup(raw);
+    return JSON.stringify({
+      format, version: 1,
+      workspace: sanitized.saved.workspace === null ? null : JSON.parse(sanitized.saved.workspace),
+      history: sanitized.saved.history === null ? null : JSON.parse(sanitized.saved.history),
+    }, null, 2);
   } catch (error) {
     if (error instanceof SyntaxError) throw new Error('Không đọc được dữ liệu hiện tại để sao lưu.');
     throw error;
@@ -141,6 +145,9 @@ export function createWebWorkspace(storage: LocalStore, legacyKeys: Record<Slot,
     },
     current() {
       return namespace(storage.getItem(pointerKey)) === loaded;
+    },
+    matches(slot: Slot, storageKey: string | null) {
+      return storageKey === key(slot);
     },
   };
 }

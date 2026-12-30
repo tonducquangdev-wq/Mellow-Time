@@ -96,7 +96,6 @@ function FocusTimer({ width, stacked, short, actionRef, onAction }: {
 }) {
   const { mode, clock, isRunning, progress, toggle } = usePomodoro();
   const task = useMellowTimeSelector((state) => state.tasks.find(({ id }) => id === state.activeTaskId)?.title);
-  const pausedByLeave = useMellowTimeSelector((state) => state.pausedByLeave);
   const percent = Math.min(100, Math.max(0, progress * 100));
   const phase = TIMER_MODES.find(({ id }) => id === mode)?.label;
   const fontSize = stacked
@@ -124,11 +123,7 @@ function FocusTimer({ width, stacked, short, actionRef, onAction }: {
         ]}>
         {clock}
       </Text>
-      {pausedByLeave ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.task, stacked && styles.centered]}>
-          Đã tạm dừng vì bạn vừa rời ứng dụng
-        </Text>
-      ) : !!task && mode === 'focus' && (
+      {!!task && mode === 'focus' && (
         <Text numberOfLines={2} style={[styles.task, stacked && styles.centered]}>{task}</Text>
       )}
         <Pressable ref={actionRef} accessibilityRole="button" accessibilityLabel={timerLabel} onPress={() => { onAction(); toggle(); }}
