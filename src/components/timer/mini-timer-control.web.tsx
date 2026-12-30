@@ -25,11 +25,11 @@ const control: CSSProperties = {
 function MiniDial({ floating, onClose }: { floating: boolean; onClose: () => void }) {
   const timer = usePomodoro();
   const taskTitle = useMellowTimeSelector(state => state.tasks.find(task => task.id === state.activeTaskId && !task.completed)?.title);
-  const restMinutes = useMellowTimeSelector(state => state.settings.shortBreakMinutes);
+  const restMinutes = timer.restMinutes;
   const isRest = timer.mode !== 'focus';
   const slot = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(180);
-  const label = timer.isRunning ? 'Tạm dừng' : timer.progress > 0 ? 'Tiếp tục' : 'Bắt đầu';
+  const label = timer.finished ? 'Hoàn thành' : timer.isRunning ? 'Tạm dừng' : timer.progress > 0 ? 'Tiếp tục' : 'Bắt đầu';
   const restLabel = isRest ? 'Về tập trung' : 'Nghỉ';
   const restAction = () => isRest ? timer.setMode('focus') : timer.startRest(restMinutes);
   // Fit the full dial to the actual PiP window (including user resizing).
@@ -54,24 +54,24 @@ function MiniDial({ floating, onClose }: { floating: boolean; onClose: () => voi
         <TimerDial size={size} clock={timer.clock} progress={timer.progress} isRest={timer.mode !== 'focus'} isRunning={timer.isRunning} mini />
       </div>
       <div style={{ flexShrink: 0, width: '100%', display: 'flex', flexDirection: 'column', gap: 6, padding: '0 2px 2px', boxSizing: 'border-box' }}>
-        <span data-mellow-mini-task="" title={taskTitle ?? 'Chưa chọn công việc'} style={{
+        <span data-mellow-mini-task="" title={taskTitle ?? (timer.allTasksDone ? 'Đã hoàn thành mọi việc' : 'Chưa chọn công việc')} style={{
           color: '#B7D2C8', textAlign: 'center', fontSize: 12, fontWeight: 600,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0,
-        }}>{taskTitle ?? 'Chưa chọn công việc'}</span>
+        }}>{taskTitle ?? (timer.allTasksDone ? 'Đã hoàn thành mọi việc' : 'Chưa chọn công việc')}</span>
         <div style={{ display: 'flex', gap: 6, width: '100%' }}>
-          <button onClick={timer.toggle} aria-label={label} title={label}
+          <button onClick={timer.toggle} disabled={!timer.canStart} aria-label={label} title={label}
             style={{ ...control, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
               flex: '1 1 0', minWidth: 0, width: 'auto', minHeight: 36, height: 'auto',
               borderRadius: 10, padding: '5px 3px', fontSize: 11, fontWeight: 700,
-              background: timer.isRunning ? '#A6DDD0' : '#E8C78F', color: '#17322B' }}>
+              background: timer.isRunning ? '#A6DDD0' : '#E8C78F', color: '#17322B', opacity: timer.canStart ? 1 : .5 }}>
             <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
               {timer.isRunning ? <><rect x="3" y="2" width="3" height="12" rx="1" /><rect x="10" y="2" width="3" height="12" rx="1" /></> : <path d="M4 2.6a1 1 0 0 1 1.5-.85l8 5.4a1 1 0 0 1 0 1.7l-8 5.4A1 1 0 0 1 4 13.4z" />}
             </svg>
             <span>{label}</span>
           </button>
-          <button onClick={restAction} aria-label={restLabel} title={isRest ? restLabel : `Nghỉ ${restMinutes} phút`}
+          <button onClick={restAction} disabled={!timer.canRest} aria-label={restLabel} title={isRest ? restLabel : `Nghỉ ${restMinutes} phút`}
             style={{ ...control, flex: '1 1 0', minWidth: 0, width: 'auto', minHeight: 36, height: 'auto',
-              borderRadius: 10, padding: '5px 3px', fontSize: 11, fontWeight: 700 }}>
+              borderRadius: 10, padding: '5px 3px', fontSize: 11, fontWeight: 700, opacity: timer.canRest ? 1 : .5 }}>
             {restLabel}
           </button>
         </div>

@@ -12,6 +12,7 @@ import {
   AMBIENT_SOUNDS,
   SAMPLE_TASKS,
 } from '../constants/mellowtime-theme.ts';
+import { reconcileTaskQueue, taskQueueReducer } from './mellowtime-task-queue.ts';
 import { addFocusCycles, addFocusInterval } from './mellowtime-analytics.ts';
 
 export function secondsForMode(
@@ -28,6 +29,8 @@ export function secondsForMode(
 }
 
 export const INITIAL_STATE: MellowTimeState = {
+  taskTimerEnabled: false,
+  taskQueue: null,
   mode: 'focus',
   remainingMs: DEFAULT_TIMER_SETTINGS.focusMinutes * 60_000,
   phaseDurationMs: DEFAULT_TIMER_SETTINGS.focusMinutes * 60_000,
@@ -47,6 +50,9 @@ export const INITIAL_STATE: MellowTimeState = {
   settings: { ...DEFAULT_TIMER_SETTINGS, keepScreenAwake: false },
 };
 
+/** New app sessions use tasks; legacy pure timing remains for old fixtures/checkpoints. */
+export const TASK_TIMER_INITIAL_STATE: MellowTimeState = { ...INITIAL_STATE, taskTimerEnabled: true };
+
 function resetPhase(state: MellowTimeState, mode: TimerMode): MellowTimeState {
   const phaseDurationMs = secondsForMode(mode, state.settings) * 1_000;
   return { ...state, mode, remainingMs: phaseDurationMs, phaseDurationMs, endsAt: null };
@@ -62,6 +68,7 @@ function resumeFocus(state: MellowTimeState): MellowTimeState {
 }
 
 function reconcileTimer(state: MellowTimeState, now: number): MellowTimeState {
+  if (state.taskTimerEnabled) return reconcileTaskQueue(state, now);
   let current = state;
   while (current.endsAt !== null) {
     const endsAt = current.endsAt;
@@ -124,6 +131,8 @@ export function mellowtimeReducer(
   state: MellowTimeState,
   action: MellowTimeAction,
 ): MellowTimeState {
+  const taskResult = taskQueueReducer(state, action);
+  if (taskResult) return taskResult;
   switch (action.type) {
     case 'TICK':
       return reconcileTimer(state, action.now);
@@ -257,7 +266,7 @@ export function mellowtimeReducer(
       }
       if (typeof settings.miniSceneMotion !== 'boolean') delete settings.miniSceneMotion;
       const updated = { ...current, settings };
-      return current.endsAt === null &&
+      return !current.taskTimerEnabled && current.endsAt === null &&
         current.remainingMs === current.phaseDurationMs &&
         secondsForMode(current.mode, settings) !== secondsForMode(current.mode, current.settings)
         ? resetPhase(updated, current.mode)

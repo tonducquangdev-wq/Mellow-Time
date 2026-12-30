@@ -13,8 +13,8 @@ export function dialPresentation({ size, clock, progress, isRest, isRunning }: T
   return {
     ratio,
     accent: isRest ? '#E8C78F' : '#A6DDD0',
-    status: isRunning ? (isRest ? 'Đang nghỉ' : 'Đang đếm ngược') : ratio > 0 ? 'Đã tạm dừng' : 'Sẵn sàng',
-    fontSize: Math.floor(size * (clock.length > 5 ? .167 : .205)),
+    status: isRunning ? (isRest ? 'Đang nghỉ' : 'Đang đếm ngược') : ratio === 1 && /^0+:00(?::00)?$/.test(clock) ? 'Hoàn thành' : ratio > 0 ? 'Đã tạm dừng' : 'Sẵn sàng',
+    fontSize: Math.floor(size * (clock.length > 6 ? .98 / clock.length : clock.length > 5 ? .167 : .205)),
     labelSize: Math.max(9, Math.min(13, size * .052)),
     gap: Math.max(3, Math.round(size * .022)),
   };

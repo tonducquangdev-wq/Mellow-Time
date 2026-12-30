@@ -1,3 +1,4 @@
+import { validTaskMinutes } from './mellowtime-task-queue.ts';
 import { serializeFocusSession } from './mellowtime-timer-session.ts';
 import { parseMixPresets } from './mellowtime-mix-presets.ts';
 import type { MellowTimeState, Task, TimerSettings } from '@/types/mellowtime';
@@ -18,7 +19,9 @@ function readTask(value: unknown): Task | null {
   return typeof id === 'string' && id.length > 0 &&
     typeof title === 'string' && title.trim().length > 0 &&
     typeof completed === 'boolean' && typeof createdAt === 'number' && Number.isFinite(createdAt)
-    ? { id, title, completed, createdAt }
+    ? { id, title, completed, createdAt,
+      ...(validTaskMinutes(value.focusMinutes, value.restMinutes)
+        ? { focusMinutes: value.focusMinutes as number, restMinutes: value.restMinutes as number } : {}) }
     : null;
 }
 

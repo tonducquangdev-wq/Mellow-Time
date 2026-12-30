@@ -6,24 +6,26 @@ import {
   useSyncExternalStore,
   type PropsWithChildren,
 } from 'react';
-import AsyncStorage, { readCurrentFocusSession, subscribeFocusSession } from './workspace-storage';
+import AsyncStorage, { readCurrentFocusSession, readCurrentWorkspace, subscribeFocusSession } from './workspace-storage';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { GMColors } from '@/constants/mellowtime-theme';
 import type { MellowTimeAction, MellowTimeState } from '@/types/mellowtime';
+import { applyTaskQueueSnapshot, migrateLegacyTaskTimer } from './mellowtime-task-queue';
 import { focusSessionChanged, readFocusSession, restoreFocusSession, serializeFocusSession } from './mellowtime-timer-session';
 import {
   createFocusSessionWriter, createWorkspaceWriter, FOCUS_STORAGE_KEY, restoreWorkspace,
   workspaceChanged, WORKSPACE_STORAGE_KEY,
 } from './mellowtime-persistence';
-import { INITIAL_STATE, mellowtimeReducer } from './mellowtime-reducer';
+import { TASK_TIMER_INITIAL_STATE as INITIAL_STATE, mellowtimeReducer } from './mellowtime-reducer';
 
 function createStore() {
   let state = INITIAL_STATE;
   let write: ReturnType<typeof createWorkspaceWriter> | undefined;
   let writeFocus: ReturnType<typeof createFocusSessionWriter> | undefined;
   const listeners = new Set<() => void>();
+  let lastObservedWorkspaceRaw: string | null | undefined;
   let lastObservedFocusRaw: string | null | undefined;
   // A second tab or a restored browser page may have a newer checkpoint.
   // Re-read the current generation before changing the timer; never apply a
@@ -31,16 +33,42 @@ function createStore() {
   function syncTimer() {
     if (Platform.OS !== 'web' || !writeFocus) return;
     try {
+      const workspaceRaw = readCurrentWorkspace();
+      let changed = false;
+      if (workspaceRaw !== lastObservedWorkspaceRaw) {
+        lastObservedWorkspaceRaw = workspaceRaw;
+        if (workspaceRaw !== null) {
+          const next = restoreWorkspace(workspaceRaw, state);
+          // Merge task metadata only; the current tab's audio playback and
+          // scene settings must not be restored from another tab.
+          state = { ...state, tasks: next.tasks, activeTaskId: next.activeTaskId };
+          changed = true;
+        }
+      }
       const raw = readCurrentFocusSession();
-      if (raw === lastObservedFocusRaw) return;
-      lastObservedFocusRaw = raw;
-      if (raw === null || raw === serializeFocusSession(state)) return;
-      const { timer, focusByDay } = readFocusSession(raw);
-      if (!timer) return; // Legacy history without a timer isn't a timer command.
-      state = { ...state, ...timer, focusByDay };
-      listeners.forEach((listener) => listener());
+      if (raw !== lastObservedFocusRaw) {
+        lastObservedFocusRaw = raw;
+        if (raw !== null && raw !== serializeFocusSession(state)) {
+          const { timer, focusByDay } = readFocusSession(raw);
+          if (timer && (timer.taskQueue !== undefined || !state.taskQueue)) {
+            state = migrateLegacyTaskTimer({ ...state, ...timer, focusByDay }, timer.taskQueue !== undefined);
+            changed = true;
+          }
+        }
+      }
+      if (changed) {
+        state = applyTaskQueueSnapshot(state);
+        listeners.forEach((listener) => listener());
+      }
     } catch {
       // A transient read/import error can't reset a live in-memory timer.
+    }
+  }
+  function persistWorkspace() {
+    if (!write) return;
+    write(state);
+    if (Platform.OS === 'web') {
+      try { lastObservedWorkspaceRaw = readCurrentWorkspace(); } catch { /* writer reports failure */ }
     }
   }
   function persistFocusSession() {
@@ -62,11 +90,14 @@ function createStore() {
       writer?: ReturnType<typeof createWorkspaceWriter>,
       focusWriter?: ReturnType<typeof createFocusSessionWriter>,
       persistRestoredTimer = false,
+      persistRestoredWorkspace = false,
     ) {
       state = snapshot;
       write = writer;
       writeFocus = focusWriter;
       if (persistRestoredTimer) persistFocusSession();
+      if (persistRestoredWorkspace) persistWorkspace();
+      if (Platform.OS === 'web') { try { lastObservedWorkspaceRaw = readCurrentWorkspace(); } catch { /* ignore */ } }
       listeners.forEach((listener) => listener());
     },
     subscribe(listener: () => void) {
@@ -80,8 +111,8 @@ function createStore() {
         const persist = workspaceChanged(state, next);
         const persistFocus = focusSessionChanged(state, next);
         state = next;
-        if (persist) write?.(next);
         if (persistFocus) persistFocusSession();
+        if (persist) persistWorkspace();
         listeners.forEach((listener) => listener());
       }
     },
@@ -120,7 +151,7 @@ export function MellowTimeProvider({ children }: PropsWithChildren) {
         if (active) setStorageOk(ok);
       }) : undefined, history.status === 'fulfilled' ? createFocusSessionWriter(AsyncStorage, (ok) => {
         if (active) setHistoryStorageOk(ok);
-      }) : undefined, historyRaw !== null);
+      }) : undefined, historyRaw !== null, workspaceChanged(base, restored));
       setReady(true);
     })();
     return () => { active = false; };

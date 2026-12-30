@@ -38,10 +38,14 @@ export function readCurrentFocusSession(): string | null {
   const data = workspace();
   return data.current() ? data.read('history') : null;
 }
+export function readCurrentWorkspace(): string | null {
+  const data = workspace();
+  return data.current() ? data.read('workspace') : null;
+}
 export function subscribeFocusSession(onChange: () => void) {
   const onStorage = (event: StorageEvent) => {
     const data = workspace();
-    if (event.storageArea === window.localStorage && data.current() && data.matches('history', event.key)) onChange();
+    if (event.storageArea === window.localStorage && data.current() && (data.matches('history', event.key) || data.matches('workspace', event.key))) onChange();
   };
   window.addEventListener('storage', onStorage);
   return () => window.removeEventListener('storage', onStorage);

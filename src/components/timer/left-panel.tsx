@@ -1,100 +1,26 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GlassPanel } from '@/components/glass-panel';
 import TimerDial from './timer-dial';
 import { GMColors, GMSpacing, GMType } from '@/constants/mellowtime-theme';
-import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
+import { useMellowTimeSelector } from '@/context/mellowtime-context';
 import { usePomodoro } from '@/hooks/use-pomodoro';
 
 export default function LeftPanel({ compact, dialSize, fillHeight = false, dense = false, minimal = false }: { compact: boolean; dialSize: number; fillHeight?: boolean; dense?: boolean; minimal?: boolean }) {
-  const { mode, progress, isRunning, clock, completedFocusInCycle, cycleLength, toggle, reset, setMode, startRest } = usePomodoro();
+  const { mode, progress, isRunning, canStart, canRest, allTasksDone, finished, clock, completedFocusInCycle, cycleLength, toggle, reset, setMode, startRest } = usePomodoro();
   const taskTitle = useMellowTimeSelector((state) =>
     state.tasks.find((task) => task.id === state.activeTaskId)?.title,
   );
-  const focus = useMellowTimeSelector(state => state.settings.focusMinutes);
-  const rest = useMellowTimeSelector(state => state.settings.shortBreakMinutes);
-  const dispatch = useMellowTimeDispatch();
-  const [draft, setDraft] = useState<string | null>(null);
-  const value = draft ?? String(rest);
-  const valid = /^\d{1,3}$/.test(value) && Number(value) >= 1 && Number(value) <= 480;
-  const [focusDraft, setFocusDraft] = useState<{ hours: string; minutes: string } | null>(null);
-  const focusValue = focusDraft ?? { hours: String(Math.floor(focus / 60)), minutes: String(focus % 60) };
-  const focusTotal = Number(focusValue.hours) * 60 + Number(focusValue.minutes);
-  const validFocus = /^\d*$/.test(focusValue.hours) && /^\d*$/.test(focusValue.minutes) &&
-    Number(focusValue.minutes) < 60 && Number.isInteger(focusTotal) && focusTotal >= 1 && focusTotal <= 480;
   const isRest = mode !== 'focus';
-
-  function saveFocus() {
-    if (focusDraft === null || !validFocus) return;
-    if (focusTotal !== focus) {
-      dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: { focusMinutes: focusTotal } });
-    }
-    setFocusDraft(null);
-  }
-  function toggleTimer() {
-    if (!isRunning && !isRest && !validFocus) return;
-    saveFocus();
-    saveRest();
-    toggle();
-  }
-  function resetTimer() {
-    saveFocus();
-    if (!validFocus) setFocusDraft(null);
-    saveRest();
-    reset();
-  }
-  function saveRest() {
-    if (draft === null) return;
-    if (valid) {
-      const minutes = Number(value);
-      dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: {
-        shortBreakMinutes: minutes, longBreakMinutes: minutes,
-      } });
-    }
-    setDraft(null);
-  }
   function restAction() {
-    saveFocus();
-    if (isRest) { setMode('focus'); return; }
-    if (!valid) return;
-    startRest(Number(value));
-    setDraft(null);
+    if (isRest) setMode('focus');
+    else startRest();
   }
   const percent = Math.round(progress * 100);
   const Panel = minimal ? View : GlassPanel;
 
   return (
     <Panel style={[styles.timerCard, compact && styles.compactCard, fillHeight && styles.grow, dense && styles.denseCard, minimal && styles.minimalCard]}>
-      <View style={styles.durationBar}>
-        <View style={styles.durationGroup}>
-          <Text style={styles.durationLabel}>Tập trung</Text>
-          <View style={styles.durationFields}>
-            <TextInput accessibilityLabel="Thời gian tập trung (giờ)" accessibilityHint="Từ 0 đến 8 giờ"
-              value={focusValue.hours} onChangeText={hours => setFocusDraft({ ...focusValue, hours })}
-              onBlur={saveFocus} onSubmitEditing={saveFocus} maxLength={1} inputMode="numeric" selectTextOnFocus
-              aria-invalid={!validFocus} style={[styles.focusInput, !validFocus && styles.invalidRestInput]} />
-            <Text style={styles.restLabel}>giờ</Text>
-            <TextInput accessibilityLabel="Thời gian tập trung (phút)" accessibilityHint="Từ 0 đến 59 phút. Tổng thời gian từ 1 đến 480 phút"
-              value={focusValue.minutes} onChangeText={minutes => setFocusDraft({ ...focusValue, minutes })}
-              onBlur={saveFocus} onSubmitEditing={saveFocus} maxLength={2} inputMode="numeric" selectTextOnFocus
-              aria-invalid={!validFocus} style={[styles.focusInput, !validFocus && styles.invalidRestInput]} />
-            <Text style={styles.restLabel}>phút</Text>
-          </View>
-        </View>
-        <View style={styles.durationDivider} />
-        <View style={styles.durationGroup}>
-          <Text style={styles.durationLabel}>Nghỉ</Text>
-          <View style={styles.durationFields}>
-            <TextInput accessibilityLabel="Thời gian nghỉ (phút)" accessibilityHint="Từ 1 đến 480 phút"
-              value={value} onChangeText={setDraft} onBlur={saveRest}
-              onSubmitEditing={saveRest} maxLength={3} inputMode="numeric" selectTextOnFocus
-              aria-invalid={!valid} style={[styles.restInput, !valid && styles.invalidRestInput]} />
-            <Text style={styles.restLabel}>phút</Text>
-          </View>
-        </View>
-      </View>
-
       <View style={[styles.timerBody, compact && styles.timerBodyCompact, fillHeight && styles.grow, dense && styles.denseBody, minimal && styles.minimalBody]}>
         <View style={fillHeight && styles.dialSlot}>
           <TimerDial size={dialSize} clock={clock} progress={progress} isRest={isRest} isRunning={isRunning} />
@@ -102,23 +28,23 @@ export default function LeftPanel({ compact, dialSize, fillHeight = false, dense
 
         <View style={[styles.details, compact && styles.detailsCompact]}>
           <View style={styles.controlsRow}>
-            <Pressable style={({ pressed }) => [styles.btnStart, isRunning && styles.btnStartRunning, !isRunning && !isRest && !validFocus && styles.disabled, pressed && styles.pressed]}
-              onPress={toggleTimer} disabled={!isRunning && !isRest && !validFocus} accessibilityRole="button">
-              <Text style={styles.btnText}>{isRunning ? 'Tạm dừng' : progress > 0 ? 'Tiếp tục' : 'Bắt đầu'}</Text>
+            <Pressable style={({ pressed }) => [styles.btnStart, isRunning && styles.btnStartRunning, !canStart && styles.disabled, pressed && styles.pressed]}
+              onPress={toggle} disabled={!canStart} accessibilityRole="button">
+              <Text style={styles.btnText}>{finished ? 'Hoàn thành' : isRunning ? 'Tạm dừng' : progress > 0 ? 'Tiếp tục' : 'Bắt đầu'}</Text>
             </Pressable>
             <Pressable style={({ pressed }) => [styles.btnReset, pressed && styles.pressed]}
-              onPress={resetTimer} accessibilityRole="button">
+              onPress={reset} accessibilityRole="button">
               <Text style={styles.btnTextReset}>Đặt lại</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" disabled={!isRest && !valid}
-              onPress={restAction} style={({ pressed }) => [styles.restAction, pressed && styles.pressed, !isRest && !valid && styles.disabled]}>
-              <Text style={styles.restActionText}>{isRest ? 'Về tập trung' : 'Nghỉ ngay'}</Text>
+            <Pressable accessibilityRole="button" disabled={!canRest}
+              onPress={restAction} style={({ pressed }) => [styles.restAction, pressed && styles.pressed, !canRest && styles.disabled]}>
+              <Text style={styles.restActionText}>{isRest ? 'Về tập trung' : 'Nghỉ'}</Text>
             </Pressable>
           </View>
 
           <View style={styles.summary}>
             <View style={styles.progressRow}>
-              <Text style={[styles.secondary, styles.taskTitle]} numberOfLines={1}>{taskTitle ?? 'Chưa chọn công việc'}</Text>
+              <Text style={[styles.secondary, styles.taskTitle]} numberOfLines={1}>{taskTitle ?? (allTasksDone ? 'Đã hoàn thành mọi việc' : 'Chưa chọn công việc')}</Text>
               <Text style={styles.progressValue}>{percent}%</Text>
             </View>
             <View style={styles.progressTrack} accessibilityRole="progressbar" accessibilityLabel="Tiến độ phiên"
@@ -126,12 +52,8 @@ export default function LeftPanel({ compact, dialSize, fillHeight = false, dense
               <View style={[styles.progressFill, { width: `${percent}%` }]} />
             </View>
             <View style={styles.progressRow}>
-              <Text style={styles.secondary}>Chu kỳ tập trung</Text>
-              <View style={styles.dotRow} accessibilityLabel={`${completedFocusInCycle}/${cycleLength} phiên tập trung`}>
-                {Array.from({ length: cycleLength }, (_, index) => (
-                  <View key={index} style={[styles.dot, index < completedFocusInCycle && styles.dotFilled]} />
-                ))}
-              </View>
+              <Text style={styles.secondary}>Công việc đã xong</Text>
+              <Text style={styles.progressValue}>{completedFocusInCycle}/{cycleLength}</Text>
             </View>
           </View>
         </View>
@@ -149,19 +71,6 @@ const styles = StyleSheet.create({
   denseBody: { gap: 16 },
   dialSlot: { flexGrow: 1, justifyContent: 'center' },
   compactCard: { padding: GMSpacing.sm, gap: GMSpacing.sm },
-  durationBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 11, alignSelf: 'center' },
-  durationGroup: { alignItems: 'center', gap: 3 },
-  durationLabel: { color: GMColors.textSecondary, fontSize: 12, fontWeight: '700' },
-  durationFields: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  durationDivider: { width: 1, height: 36, backgroundColor: GMColors.borderSoft },
-  restLabel: { color: GMColors.textSecondary, fontSize: 12, fontWeight: '600' },
-  focusInput: { width: 44, height: 44, paddingHorizontal: 3, borderRadius: 11, borderWidth: 1,
-    borderColor: GMColors.border, color: GMColors.text, backgroundColor: GMColors.surfaceSoft,
-    textAlign: 'center', fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  restInput: { width: 52, height: 44, paddingHorizontal: 3, borderRadius: 11, borderWidth: 1,
-    borderColor: GMColors.border, color: GMColors.text, backgroundColor: GMColors.surfaceSoft,
-    textAlign: 'center', fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  invalidRestInput: { borderColor: '#EBA58C' },
   restAction: { minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 9, borderRadius: 15,
     borderWidth: 1, borderColor: GMColors.borderAccent, backgroundColor: GMColors.surfaceSoft },
   restActionText: { color: GMColors.accent, fontSize: 12, fontWeight: '700', textAlign: 'center' },
@@ -184,7 +93,5 @@ const styles = StyleSheet.create({
   progressValue: { fontSize: GMType.bodySmall, fontWeight: '700', color: GMColors.accent },
   progressTrack: { height: 4, borderRadius: 3, backgroundColor: GMColors.borderSoft, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: GMColors.accent },
-  dotRow: { flexDirection: 'row', gap: 5 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: GMColors.border },
-  dotFilled: { backgroundColor: GMColors.accent },
+
 });

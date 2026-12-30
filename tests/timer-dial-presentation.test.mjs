@@ -20,3 +20,7 @@ test('long durations and small windows scale the same typography', () => {
   assert.ok(dialPresentation({ ...base, size: 180, clock: '480:00' }).fontSize < dialPresentation({ ...base, size: 180 }).fontSize);
   assert.equal(dialPresentation({ ...base, size: 140 }).labelSize, 9);
 });
+
+test('finished zero clock is not mislabeled as paused', () => {
+  assert.equal(dialPresentation({...base,progress:1,clock:'00:00'}).status,'Hoàn thành');
+});

@@ -12,9 +12,9 @@ export default function MiniTimerControl() {
   const [open, setOpen] = useState(false);
   const timer = usePomodoro();
   const taskTitle = useMellowTimeSelector(state => state.tasks.find(task => task.id === state.activeTaskId && !task.completed)?.title);
-  const restMinutes = useMellowTimeSelector(state => state.settings.shortBreakMinutes);
+  const restMinutes = timer.restMinutes;
   const isRest = timer.mode !== 'focus';
-  const label = timer.isRunning ? 'Tạm dừng' : timer.progress > 0 ? 'Tiếp tục' : 'Bắt đầu';
+  const label = timer.finished ? 'Hoàn thành' : timer.isRunning ? 'Tạm dừng' : timer.progress > 0 ? 'Tiếp tục' : 'Bắt đầu';
   const restLabel = isRest ? 'Về tập trung' : 'Nghỉ';
   return (
     <>
@@ -25,13 +25,13 @@ export default function MiniTimerControl() {
             <Pressable accessibilityRole="button" accessibilityLabel="Đóng đồng hồ mini"
               onPress={() => setOpen(false)} style={styles.close}><Text style={styles.closeLabel}>×</Text></Pressable>
             <TimerDial size={184} clock={timer.clock} progress={timer.progress} isRest={timer.mode !== 'focus'} isRunning={timer.isRunning} />
-            <Text numberOfLines={1} style={styles.taskTitle}>{taskTitle ?? 'Chưa chọn công việc'}</Text>
+            <Text numberOfLines={1} style={styles.taskTitle}>{taskTitle ?? (timer.allTasksDone ? 'Đã hoàn thành mọi việc' : 'Chưa chọn công việc')}</Text>
             <View style={styles.controls}>
-              <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={timer.toggle}
+              <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={!timer.canStart} onPress={timer.toggle}
                 style={[styles.control, styles.primary, timer.isRunning && styles.running]}>
                 <Text style={styles.primaryText}>{label}</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={restLabel}
+              <Pressable accessibilityRole="button" accessibilityLabel={restLabel} disabled={!timer.canRest}
                 onPress={() => isRest ? timer.setMode('focus') : timer.startRest(restMinutes)} style={styles.control}>
                 <Text style={styles.secondaryText}>{restLabel}</Text>
               </Pressable>

@@ -66,7 +66,7 @@ export default function SettingsPanel() {
             </Pressable>
           </View>
         ) : <Text style={styles.sectionTitle}>Hoàn thành phiên</Text>}
-        <SettingsSwitch label="Tự động chuyển phiên" checked={settings.autoAdvance}
+        <SettingsSwitch label="Tự động chuyển công việc" checked={settings.autoAdvance}
           onPress={() => dispatch({ type: 'UPDATE_SETTINGS', now: Date.now(), settings: { autoAdvance: !settings.autoAdvance } })} />
       </View>
       {Platform.OS === 'web' && !isInstalledWebApp() && (

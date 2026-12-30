@@ -1,3 +1,4 @@
+import { validTaskMinutes } from './mellowtime-task-queue.ts';
 import { parseMixPresets } from './mellowtime-mix-presets.ts';
 
 export const MAX_BACKUP_BYTES = 1024 * 1024;
@@ -53,6 +54,8 @@ export function parseBackup(raw: string): Backup {
       if (!object(item) || typeof item.id !== 'string' || !item.id ||
           typeof item.title !== 'string' || !item.title.trim() || typeof item.completed !== 'boolean' ||
           typeof item.createdAt !== 'number' || !Number.isFinite(item.createdAt) || seen.has(item.id)) return invalid();
+      if ((item.focusMinutes !== undefined || item.restMinutes !== undefined) &&
+          !validTaskMinutes(item.focusMinutes, item.restMinutes)) return invalid();
       seen.add(item.id);
       if (!item.completed) unfinished.add(item.id);
     }

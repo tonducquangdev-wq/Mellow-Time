@@ -16,7 +16,12 @@ export interface Task {
   title: string;
   completed: boolean;
   createdAt: number;
+  focusMinutes?: number;
+  restMinutes?: number;
 }
+
+export type TaskQueueEntry = { id: string; focusMs: number; restMs: number; remainingMs: number };
+export type TaskQueue = { entries: TaskQueueEntry[]; currentId: string | null };
 
 export interface AmbientSound {
   /** Untagged sounds are ambient effects; both kinds can play together. */
@@ -52,6 +57,8 @@ export interface TimerSettings {
 }
 
 export interface MellowTimeState {
+  taskTimerEnabled: boolean;
+  taskQueue: TaskQueue | null;
   mode: TimerMode;
   remainingMs: number;
   phaseDurationMs: number;
@@ -90,10 +97,11 @@ export type MellowTimeAction =
   | { type: 'START_REST'; minutes: number; now: number }
   | { type: 'RESET'; now: number }
   | { type: 'SET_MODULE'; module: AppModule }
-  | { type: 'ADD_TASK'; task: Task }
-  | { type: 'TOGGLE_TASK'; id: string }
-  | { type: 'DELETE_TASK'; id: string }
-  | { type: 'SET_ACTIVE_TASK'; id: string | null }
+  | { type: 'ADD_TASK'; task: Task; now?: number }
+  | { type: 'TOGGLE_TASK'; id: string; now?: number }
+  | { type: 'DELETE_TASK'; id: string; now?: number }
+  | { type: 'SET_ACTIVE_TASK'; id: string | null; now?: number }
+  | { type: 'UPDATE_TASK_DURATION'; id: string; focusMinutes: number; restMinutes: number; now?: number }
   | { type: 'SET_SOUND_PLAYING'; id: string; playing: boolean }
   | { type: 'STOP_ALL_SOUNDS' }
   | { type: 'SET_SOUND_VOLUME'; id: string; volume: number }
