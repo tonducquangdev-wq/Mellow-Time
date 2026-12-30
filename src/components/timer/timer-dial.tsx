@@ -1,25 +1,16 @@
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import DialRings from './dial-rings';
 
-type Props = {
-  size: number;
-  clock: string;
-  progress: number;
-  isRest: boolean;
-  isRunning: boolean;
-};
+import { dialPresentation, type TimerDialProps } from './timer-dial-presentation';
 
-export default function TimerDial({ size, clock, progress, isRest, isRunning }: Props) {
-  const ratio = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
-  const accent = isRest ? '#E8C78F' : '#A6DDD0';
-  const status = isRunning ? (isRest ? 'Đang nghỉ' : 'Đang đếm ngược') : ratio > 0 ? 'Đã tạm dừng' : 'Sẵn sàng';
-  const fontSize = Math.floor(size * (clock.length > 5 ? .167 : .205));
-  const labelSize = Math.max(9, Math.min(13, size * .052));
+export default function TimerDial(props: TimerDialProps) {
+  const { size, clock, isRest, isRunning } = props;
+  const { ratio, accent, status, fontSize, labelSize, gap } = dialPresentation(props);
   return (
     <View style={[styles.dial, { width: size, height: size, borderRadius: size / 2 }]}
       {...(Platform.OS === 'web' ? { dataSet: { timerDial: 'tech', timerMode: isRest ? 'rest' : 'focus' } } : {})}>
       <DialRings progress={ratio} accent={accent} running={isRunning} />
-      <View style={[styles.center, { gap: Math.max(3, Math.round(size * .022)) }]}>
+      <View style={[styles.center, { gap }]}>
         <View style={styles.phase}>
           <View aria-hidden style={[styles.indicator, { backgroundColor: accent, opacity: isRunning ? 1 : .55 }]} />
           <Text numberOfLines={1} style={[styles.phaseText, { color: accent, fontSize: labelSize }]}>

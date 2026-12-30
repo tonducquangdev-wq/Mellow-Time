@@ -70,7 +70,7 @@ Công việc, việc đang chọn và cài đặt Pomodoro được lưu tự đ
 
 ## Đồng hồ mini
 
-Nút thu nhỏ cạnh Cài đặt mở một cửa sổ chỉ có đồng hồ. Trình duyệt máy tính có Document Picture-in-Picture (Chrome/Edge tương thích) và HTTPS/localhost sẽ ghim cửa sổ nổi trên các tab khác. Safari/iOS hoặc trình duyệt không hỗ trợ chỉ mở đồng hồ mini bên trong trang; bản native dùng chế độ mini bên trong app. Đóng cửa sổ mini không dừng phiên; dùng nút phát/tạm dừng nếu muốn. Khi đóng tab gốc, cửa sổ nổi cũng đóng, nhưng phiên vẫn được tính tiếp và khôi phục lúc mở lại.
+Nút thu nhỏ cạnh Cài đặt mở một cửa sổ chỉ có mặt đồng hồ công nghệ giống đồng hồ chính (60 vạch, vòng tiến độ, điểm chỉ, trạng thái), tự co theo kích thước cửa sổ. Trình duyệt máy tính có Document Picture-in-Picture (Chrome/Edge tương thích) và HTTPS/localhost sẽ ghim cửa sổ nổi trên các tab khác. Safari/iOS hoặc trình duyệt không hỗ trợ chỉ mở đồng hồ mini bên trong trang; bản native dùng chế độ mini bên trong app. Bên dưới mặt đồng hồ có tên việc đang chọn, nút bắt đầu/tạm dừng và nghỉ/về tập trung dùng chung phiên. Đóng cửa sổ mini không dừng phiên. Khi đóng tab gốc, cửa sổ nổi cũng đóng, nhưng phiên vẫn được tính tiếp và khôi phục lúc mở lại.
 
 ## Âm thanh Pomodoro
 

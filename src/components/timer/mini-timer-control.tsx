@@ -1,15 +1,21 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GMColors } from '@/constants/mellowtime-theme';
+import { useMellowTimeSelector } from '@/context/mellowtime-context';
 import { usePomodoro } from '@/hooks/use-pomodoro';
 import MiniTimerButton from './mini-timer-button';
+import TimerDial from './timer-dial';
 
 /** Native fallback is deliberately in-app; iOS/Android cannot promise a
  * system-wide arbitrary always-on-top window using web Picture-in-Picture. */
 export default function MiniTimerControl() {
   const [open, setOpen] = useState(false);
   const timer = usePomodoro();
-  const color = timer.mode === 'focus' ? '#a6e2c3' : '#efb76b';
+  const taskTitle = useMellowTimeSelector(state => state.tasks.find(task => task.id === state.activeTaskId && !task.completed)?.title);
+  const restMinutes = useMellowTimeSelector(state => state.settings.shortBreakMinutes);
+  const isRest = timer.mode !== 'focus';
+  const label = timer.isRunning ? 'Tạm dừng' : timer.progress > 0 ? 'Tiếp tục' : 'Bắt đầu';
+  const restLabel = isRest ? 'Về tập trung' : 'Nghỉ';
   return (
     <>
       <MiniTimerButton open={open} onPress={() => setOpen((current) => !current)} />
@@ -18,11 +24,17 @@ export default function MiniTimerControl() {
           <View style={styles.card} accessibilityViewIsModal>
             <Pressable accessibilityRole="button" accessibilityLabel="Đóng đồng hồ mini"
               onPress={() => setOpen(false)} style={styles.close}><Text style={styles.closeLabel}>×</Text></Pressable>
-            <View style={[styles.dial, { borderColor: color }]}>
-              <Text style={[styles.phase, { color }]}>{timer.mode === 'focus' ? 'TẬP TRUNG' : 'NGHỈ'}</Text>
-              <Text style={styles.clock} accessibilityLabel={`Thời gian còn lại ${timer.clock}`}>{timer.clock}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={timer.isRunning ? 'Tạm dừng' : 'Tiếp tục'}
-                onPress={timer.toggle} style={styles.control}><Text style={styles.closeLabel}>{timer.isRunning ? 'Ⅱ' : '▶'}</Text></Pressable>
+            <TimerDial size={184} clock={timer.clock} progress={timer.progress} isRest={timer.mode !== 'focus'} isRunning={timer.isRunning} />
+            <Text numberOfLines={1} style={styles.taskTitle}>{taskTitle ?? 'Chưa chọn công việc'}</Text>
+            <View style={styles.controls}>
+              <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={timer.toggle}
+                style={[styles.control, styles.primary, timer.isRunning && styles.running]}>
+                <Text style={styles.primaryText}>{label}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={restLabel}
+                onPress={() => isRest ? timer.setMode('focus') : timer.startRest(restMinutes)} style={styles.control}>
+                <Text style={styles.secondaryText}>{restLabel}</Text>
+              </Pressable>
             </View>
           </View>
         </View>
@@ -32,11 +44,13 @@ export default function MiniTimerControl() {
 }
 const styles = StyleSheet.create({
   shade: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0d1714d9' },
-  card: { width: 228, height: 228, borderRadius: 26, backgroundColor: '#14221f', alignItems: 'center', justifyContent: 'center' },
-  dial: { width: 178, height: 178, borderRadius: 89, borderWidth: 4, alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#1b3029' },
-  phase: { fontSize: 11, fontWeight: '700', letterSpacing: 1.5 },
-  clock: { color: GMColors.text, fontSize: 36, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  control: { minWidth: 38, minHeight: 38, justifyContent: 'center', alignItems: 'center', borderRadius: 14, backgroundColor: '#233e36' },
+  card: { width: 238, height: 288, gap: 8, paddingHorizontal: 10, borderRadius: 26, backgroundColor: '#14221f', alignItems: 'center', justifyContent: 'center' },
+  taskTitle: { width: '100%', color: '#B7D2C8', fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  controls: { width: '100%', flexDirection: 'row', gap: 6 },
+  control: { flex: 1, minHeight: 42, paddingHorizontal: 5, justifyContent: 'center', alignItems: 'center', borderRadius: 12, backgroundColor: '#233e36', borderWidth: 1, borderColor: '#45645b' },
+  primary: { backgroundColor: '#E8C78F' }, running: { backgroundColor: '#A6DDD0' },
+  primaryText: { color: '#17322B', fontSize: 12, fontWeight: '700', textAlign: 'center' },
+  secondaryText: { color: '#F7EAD3', fontSize: 12, fontWeight: '700', textAlign: 'center' },
   close: { position: 'absolute', right: 8, top: 8, zIndex: 1, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   closeLabel: { color: GMColors.text, fontSize: 20 },
 });

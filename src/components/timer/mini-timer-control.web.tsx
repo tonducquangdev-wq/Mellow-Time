@@ -1,8 +1,9 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { useMellowTimeDispatch } from '@/context/mellowtime-context';
+import { useMellowTimeDispatch, useMellowTimeSelector } from '@/context/mellowtime-context';
 import { usePomodoro } from '@/hooks/use-pomodoro';
 import MiniTimerButton from './mini-timer-button';
+import TimerDial from './timer-dial';
 
 type DocumentPiP = { requestWindow(options: { width: number; height: number }): Promise<Window> };
 function pictureInPicture(): DocumentPiP | undefined {
@@ -11,9 +12,9 @@ function pictureInPicture(): DocumentPiP | undefined {
   return api && typeof api.requestWindow === 'function' ? api : undefined;
 }
 const clockCard: CSSProperties = {
-  display: 'grid', placeItems: 'center', width: '100%', height: '100%',
+  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, width: '100%', height: '100%',
   boxSizing: 'border-box', background: '#14221f', color: '#f8f5e8',
-  fontFamily: 'system-ui, -apple-system, sans-serif', overflow: 'hidden', padding: 9,
+  fontFamily: 'system-ui, -apple-system, sans-serif', overflow: 'hidden', padding: 6,
 };
 const control: CSSProperties = {
   border: '1px solid #45645b', borderRadius: 14, background: '#233e36',
@@ -23,38 +24,56 @@ const control: CSSProperties = {
 
 function MiniDial({ floating, onClose }: { floating: boolean; onClose: () => void }) {
   const timer = usePomodoro();
+  const taskTitle = useMellowTimeSelector(state => state.tasks.find(task => task.id === state.activeTaskId && !task.completed)?.title);
+  const restMinutes = useMellowTimeSelector(state => state.settings.shortBreakMinutes);
   const isRest = timer.mode !== 'focus';
-  const color = isRest ? '#efb76b' : '#a6e2c3';
-  const progress = Math.max(0, Math.min(1, timer.progress));
-  const label = timer.isRunning ? 'Tạm dừng' : progress > 0 ? 'Tiếp tục' : 'Bắt đầu';
+  const slot = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(180);
+  const label = timer.isRunning ? 'Tạm dừng' : timer.progress > 0 ? 'Tiếp tục' : 'Bắt đầu';
+  const restLabel = isRest ? 'Về tập trung' : 'Nghỉ';
+  const restAction = () => isRest ? timer.setMode('focus') : timer.startRest(restMinutes);
+  // Fit the full dial to the actual PiP window (including user resizing).
+  // This also handles the narrower in-page fallback on phones.
+  useEffect(() => {
+    const target = slot.current;
+    if (!target) return;
+    const fit = () => {
+      const next = Math.floor(Math.min(target.clientWidth, target.clientHeight)) - 2;
+      if (next > 0) setSize(Math.max(70, next));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
   return (
     <div style={{ ...clockCard, position: 'relative' }} data-mellow-mini-timer={floating ? 'pinned' : 'in-page'}>
       {!floating && <button aria-label="Đóng đồng hồ mini" title="Đóng" onClick={onClose}
-        style={{ ...control, position: 'absolute', right: 7, top: 7, width: 28, height: 28, zIndex: 1 }}>×</button>}
-      <div style={{
-        width: 'min(100%, 100cqh, 180px)', maxWidth: '100%', aspectRatio: '1',
-        borderRadius: '50%', padding: 5, boxSizing: 'border-box', display: 'grid', placeItems: 'center',
-        background: 'repeating-conic-gradient(#527267 0deg 1.2deg, #253c32 1.2deg 6deg)',
-        boxShadow: '0 0 18px #83c9ad18',
-      }}>
-        <div style={{ width: '100%', height: '100%', borderRadius: '50%', padding: 4, boxSizing: 'border-box',
-          background: `conic-gradient(${color} ${progress * 360}deg, #334941 ${progress * 360}deg)` }}>
-          <div style={{ width: '100%', height: '100%', borderRadius: '50%', background: '#1b3029',
-          border: '1px solid #45665a', display: 'flex', flexDirection: 'column', alignItems: 'center',
-          justifyContent: 'center', gap: 6, boxSizing: 'border-box' }}>
-          <span style={{ color, fontSize: 10, letterSpacing: 1.6, fontWeight: 700 }}>
-            {isRest ? 'NGHỈ' : 'TẬP TRUNG'}
-          </span>
-          <span data-mellow-mini-clock="" aria-label={`Thời gian còn lại ${timer.clock}`}
-            style={{ fontSize: 'clamp(22px, 15cqw, 40px)', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', fontWeight: 700, letterSpacing: -1 }}>
-            {timer.clock}
-          </span>
-          <button onClick={timer.toggle} aria-label={label} title={label} style={control}>
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        style={{ ...control, position: 'absolute', right: 7, top: 7, width: 28, height: 28, zIndex: 2 }}>×</button>}
+      <div ref={slot} style={{ position: 'relative', flex: '1 1 0', width: '100%', minHeight: 0, minWidth: 0, display: 'grid', placeItems: 'center' }}>
+        <TimerDial size={size} clock={timer.clock} progress={timer.progress} isRest={timer.mode !== 'focus'} isRunning={timer.isRunning} mini />
+      </div>
+      <div style={{ flexShrink: 0, width: '100%', display: 'flex', flexDirection: 'column', gap: 6, padding: '0 2px 2px', boxSizing: 'border-box' }}>
+        <span data-mellow-mini-task="" title={taskTitle ?? 'Chưa chọn công việc'} style={{
+          color: '#B7D2C8', textAlign: 'center', fontSize: 12, fontWeight: 600,
+          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0,
+        }}>{taskTitle ?? 'Chưa chọn công việc'}</span>
+        <div style={{ display: 'flex', gap: 6, width: '100%' }}>
+          <button onClick={timer.toggle} aria-label={label} title={label}
+            style={{ ...control, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+              flex: '1 1 0', minWidth: 0, width: 'auto', minHeight: 36, height: 'auto',
+              borderRadius: 10, padding: '5px 3px', fontSize: 11, fontWeight: 700,
+              background: timer.isRunning ? '#A6DDD0' : '#E8C78F', color: '#17322B' }}>
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
               {timer.isRunning ? <><rect x="3" y="2" width="3" height="12" rx="1" /><rect x="10" y="2" width="3" height="12" rx="1" /></> : <path d="M4 2.6a1 1 0 0 1 1.5-.85l8 5.4a1 1 0 0 1 0 1.7l-8 5.4A1 1 0 0 1 4 13.4z" />}
             </svg>
+            <span>{label}</span>
           </button>
-          </div>
+          <button onClick={restAction} aria-label={restLabel} title={isRest ? restLabel : `Nghỉ ${restMinutes} phút`}
+            style={{ ...control, flex: '1 1 0', minWidth: 0, width: 'auto', minHeight: 36, height: 'auto',
+              borderRadius: 10, padding: '5px 3px', fontSize: 11, fontWeight: 700 }}>
+            {restLabel}
+          </button>
         </div>
       </div>
     </div>
@@ -104,7 +123,7 @@ export default function MiniTimerControl() {
     setBusy(true);
     try {
       // Must execute only from the user's click; no automatic window opens.
-      const win = await api.requestWindow({ width: 220, height: 220 });
+      const win = await api.requestWindow({ width: 250, height: 310 });
       if (!mounted.current) { win.close(); return; }
       pipRef.current = win;
       win.document.title = 'Mellow Time';
@@ -134,7 +153,7 @@ export default function MiniTimerControl() {
       {miniWindow && createPortal(<MiniDial floating onClose={close} />, miniWindow.document.body)}
       {fallback && typeof document !== 'undefined' && createPortal(
         <div role="region" aria-label="Đồng hồ mini (chỉ trong trang này)"
-          style={{ width: 'min(192px, 48vw)', aspectRatio: '1', containerType: 'size', position: 'fixed',
+          style={{ width: 'min(220px, 54vw)', aspectRatio: '1 / 1.27', containerType: 'size', position: 'fixed',
             bottom: 'max(14px, env(safe-area-inset-bottom))', left: 'max(14px, env(safe-area-inset-left))',
             zIndex: 2000, border: '1px solid #52796b', borderRadius: 20, overflow: 'hidden',
             boxShadow: '0 12px 35px #0009' }}>
