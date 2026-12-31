@@ -41,3 +41,11 @@ example
 # generated native folders
 /ios
 /android
+
+# Local environment secrets (keep sample templates only)
+.env
+.env.*
+!.env.example
+.envrc
+.envrc.*
+env.local
