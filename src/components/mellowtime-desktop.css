@@ -217,3 +217,14 @@
   [data-desktop-card="timer"], [data-desktop-card="island"] { padding: 11px 15px; }
   [data-desktop-card="timer"] { gap: 6px; }
 }
+
+/* Phone home is deliberately top-aligned: reserve room for the floating
+   assistant without displacing the clock to the middle of the viewport. */
+[data-mobile-home] [data-mobile-timer-card] {
+  background: radial-gradient(ellipse at 50% 34%, rgb(76 111 89 / 22%), transparent 70%), rgb(12 34 28 / 80%);
+  box-shadow: 0 12px 28px rgb(5 22 17 / 25%), inset 0 1px 0 rgb(236 248 231 / 8%);
+}
+[data-mobile-home] [data-island-glass][data-mobile-scene] {
+  padding-inline: 16px;
+  border-radius: 22px;
+}

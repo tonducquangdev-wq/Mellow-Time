@@ -96,16 +96,24 @@ function Layout() {
   const layoutWidth = Platform.OS === 'web' && !mounted ? 1024 : width;
   const isWide = layoutWidth >= 760;
   const short = height > 0 && height < 545;
+  const phone = !desktop && !isWide && height >= width;
   const clockSize = desktop
     ? Math.round(Math.max(138, Math.min(286, height * 0.36 - (short ? 52 : 30))))
+    : phone ? Math.round(Math.max(154, Math.min(232, width - 84, height * 0.275)))
     : isWide ? short ? 176 : 258 : short ? 152 : 187;
   const sceneSize = desktop
     ? Math.round(Math.max(222, Math.min(320, width * 0.235, height * 0.43)))
+    : phone ? Math.round(Math.max(116, Math.min(172, width * 0.45, height * 0.205)))
     : isWide ? short ? 177 : 220 : short ? 128 : 151;
-  const webViewport = Platform.OS === 'web' ? { dataSet: { mellowViewport: 'home', ...(desktop ? { desktopWorkspace: '' } : {}) } } : {};
+  const webViewport = Platform.OS === 'web' ? { dataSet: { mellowViewport: 'home', ...(desktop ? { desktopWorkspace: '' } : {}), ...(phone ? { mobileHome: '' } : {}) } } : {};
   const closeTools = useCallback(() => setOpen(false), []);
   const showSettings = useCallback(() => {
     dispatch({ type: 'SET_MODULE', module: 'settings' });
+    setOpen(true);
+  }, [dispatch]);
+
+  const showTasks = useCallback(() => {
+    dispatch({ type: 'SET_MODULE', module: 'tasks' });
     setOpen(true);
   }, [dispatch]);
 
@@ -117,10 +125,10 @@ function Layout() {
         {backgroundImage && <Image source={backgroundImage} style={StyleSheet.absoluteFill} contentFit="cover" />}
         <View style={styles.backgroundOverlay} />
       </View>
-      <View style={styles.header} {...(desktop ? { dataSet: { desktopHeader: '' } } : {})}>
+      <View style={[styles.header, phone && styles.phoneHeader]} {...(desktop ? { dataSet: { desktopHeader: '' } } : {})}>
         <View style={styles.brand}>
           <Image source={require('@/assets/images/mellow-brand.png')} style={styles.logo} contentFit="contain" accessible={false} />
-          <Text accessibilityRole="header" style={styles.wordmark}>Mellow Time</Text>
+          <Text accessibilityRole="header" style={[styles.wordmark, phone && styles.phoneWordmark]}>Mellow Time</Text>
         </View>
         <View style={styles.headerActions}>
           <MiniTimerControl />
@@ -131,7 +139,7 @@ function Layout() {
           </Pressable>
         </View>
       </View>
-      <ScrollView style={styles.fill} contentContainerStyle={[styles.stageScroll, desktop && styles.desktopScroll, desktop && short && styles.shortDesktopScroll]}
+      <ScrollView style={styles.fill} contentContainerStyle={[styles.stageScroll, phone && styles.phoneScroll, desktop && styles.desktopScroll, desktop && short && styles.shortDesktopScroll]}
         contentInsetAdjustmentBehavior="never">
         {desktop ? (
           <View {...{ dataSet: { desktopStage: '' } }}>
@@ -160,13 +168,18 @@ function Layout() {
             </View>
           </View>
         ) : (
-          <View style={[styles.stage, isWide && styles.stageWide]}>
-            <View style={[styles.timer, isWide && styles.timerWide]}>
-              <LeftPanel compact={false} minimal dialSize={clockSize} />
+          <View style={[styles.stage, isWide && styles.stageWide, phone && styles.phoneStage]} {...(phone ? { dataSet: { mobileStage: '' } } : {})}>
+            <View style={[styles.timer, isWide && styles.timerWide, phone && styles.phoneTimer]}>
+              <LeftPanel compact={false} minimal={!phone} phone={phone} dialSize={clockSize} onOpenTasks={phone ? showTasks : undefined} />
               <PlayingBadge />
             </View>
-            <View style={[styles.scene, isWide && styles.sceneWide]}
-              {...(Platform.OS === 'web' ? { dataSet: { islandGlass: scene, islandGlassCompact: '' } } : {})}>
+            <View style={[styles.scene, isWide && styles.sceneWide, phone && styles.phoneScene]}
+              {...(Platform.OS === 'web' ? { dataSet: { islandGlass: scene, islandGlassCompact: '', ...(phone ? { mobileScene: '' } : {}) } } : {})}>
+              {phone && <View style={styles.phoneSceneCopy}>
+                <Text style={styles.phoneSceneEyebrow}>TIỂU CẢNH</Text>
+                <Text style={styles.phoneSceneTitle}>{scene === 'oasis' ? 'Oasis' : 'Ocean'}</Text>
+                <Text style={styles.phoneSceneSubtitle}>{scene === 'oasis' ? 'Đảo cọ' : 'Hải đăng'}</Text>
+              </View>}
               <MiniScene scene={scene} size={sceneSize} paused={open} animated={animateScene} />
             </View>
           </View>
@@ -190,6 +203,16 @@ const styles = StyleSheet.create({
   gear: { width: 44, height: 44, borderRadius: GMRadii.pill, borderWidth: 1, borderColor: GMColors.border,
     alignItems: 'center', justifyContent: 'center', backgroundColor: GMColors.surfaceStrong },
   stageScroll: { flexGrow: 1, paddingHorizontal: 15, paddingVertical: 8, justifyContent: 'center' },
+  phoneHeader: { paddingHorizontal: 18, minHeight: 60 },
+  phoneWordmark: { fontSize: 19 },
+  phoneScroll: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 86, justifyContent: 'flex-start' },
+  phoneStage: { maxWidth: 440, gap: 12, alignItems: 'stretch' },
+  phoneTimer: { maxWidth: 440, gap: 7 },
+  phoneScene: { width: '100%', borderRadius: 22, flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, borderWidth: 1, borderColor: GMColors.borderSoft, backgroundColor: GMColors.surfaceSoft, gap: 4 },
+  phoneSceneCopy: { flex: 1, minWidth: 0, gap: 2 },
+  phoneSceneEyebrow: { color: GMColors.primarySage, fontSize: 9, fontWeight: '700', letterSpacing: 1.4 },
+  phoneSceneTitle: { color: GMColors.text, fontSize: 25, letterSpacing: -0.8, fontWeight: '600' },
+  phoneSceneSubtitle: { color: GMColors.textSecondary, fontSize: 12 },
   desktopScroll: { paddingHorizontal: 32, paddingVertical: 14 },
   shortDesktopScroll: { paddingVertical: 8 },
   sceneHeading: { gap: 3 },
